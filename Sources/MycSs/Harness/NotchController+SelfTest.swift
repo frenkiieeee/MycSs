@@ -17,6 +17,27 @@ extension NotchController {
         case notification(open: Bool)
         /// The closed notch with the timer running.
         case timerClosed
+        /// What the Mac itself says (spec 019): the charger, a pair of AirPods, a speaker leaving.
+        case macEvent(MacEventShot)
+    }
+
+    enum MacEventShot {
+        case charging, unplugged, airpods, speakerLeft
+
+        var notification: NotchNotification {
+            let plugged = PowerState(onAC: true, percent: 64, isCharging: true, isCharged: false, minutesToFull: 75)
+            let unplugged = PowerState(onAC: false, percent: 64, isCharging: false, isCharged: false, minutesToFull: nil)
+            switch self {
+            case .charging: return PowerWatcher.event(from: unplugged, to: plugged)!
+            case .unplugged: return PowerWatcher.event(from: plugged, to: unplugged)!
+            case .airpods:
+                var pods = BluetoothAccessory.guess(name: "AirPods Pro de Frank")
+                pods.model = "AirPods Pro (2.ª gen.)"; pods.left = 100; pods.right = 96; pods.caseLevel = 85
+                return SystemEventsModel.connectedEvent(for: pods, id: 5)
+            case .speakerLeft:
+                return SystemEventsModel.disconnectedEvent(for: BluetoothAccessory.guess(name: "JBL Flip 6"), id: 6)
+            }
+        }
     }
 
     /// Renders the notch to a PNG in the given state, for checking its look.
@@ -42,6 +63,8 @@ extension NotchController {
             ), for: 999)
         case .timerClosed:
             break
+        case .macEvent(let kind):
+            demo.showNotification(kind.notification, for: 999)
         }
         demo.isListening = true
         if case .timerClosed = shot { services.timer.start(minutes: 5) }
@@ -134,13 +157,31 @@ extension NotchController {
             notch.isListening = true
             await pause(0.6)
 
-            // Opening, frame by frame.
-            notch.open()
-            for frame in 0..<7 {
-                await pause(0.035)
+            // Opening, frame by frame, the way the pointer does it: it rests on the notch
+            // and, after the delay, it opens.
+            capture(panel, to: "\(prefix)-1-hover.png")
+            notch.hover(true)
+            // The shape has to stay centred on the notch's own axis while it grows: a
+            // transform placed against the final size once made it slide to the side.
+            var widest: CGFloat = 0
+            var shift: CGFloat = 0
+            for frame in 0..<16 {
+                await pause(0.05)
                 capture(panel, to: "\(prefix)-1-opening-\(frame).png")
+                // What is really drawn, from the picture of the window.
+                if let span = NotchProbe.lastShapeSpan {
+                    widest = max(widest, span.upperBound - span.lowerBound)
+                    shift = max(shift, abs((span.lowerBound + span.upperBound) / 2 - panel.frame.width / 2))
+                }
             }
-            await pause(0.7)
+            if widest == 0 {
+                // A locked Mac does not let a window be captured: nothing to measure.
+                print("  (information) the window could not be captured (is the Mac locked?): the opening was not measured")
+            } else {
+                check("opening: it grows (\(Int(widest)) pt) ...", widest > 400)
+                check(String(format: "... staying centred (at most %.1f pt off its axis)", shift), shift < 4)
+            }
+            await pause(0.5)
             capture(panel, to: "\(prefix)-2-open.png")
             check("opens", notch.isOpen)
             print("  controls found: \(NotchProbe.frames.keys.sorted().joined(separator: ", "))")
@@ -159,6 +200,21 @@ extension NotchController {
             check("next button", model.lastCommand == .next)
             await click("previous", in: panel)
             check("previous button", model.lastCommand == .previous)
+            // Shuffle and repeat (the demo player has them).
+            await click("shuffle", in: panel)
+            await pause(0.2)
+            check("shuffle button turns it on", model.playModes.shuffle && model.lastCommand == .toggleShuffle)
+            await click("repeat", in: panel)
+            await pause(0.2)
+            check("repeat button goes to repeat all", model.playModes.repeatMode == .all)
+            capture(panel, to: "\(prefix)-2b-modes-on.png")
+            await click("repeat", in: panel)
+            await click("repeat", in: panel)
+            await pause(0.2)
+            check("and round again to off (all, one, off)", model.playModes.repeatMode == .off)
+            await click("shuffle", in: panel)
+            await pause(0.2)
+            check("shuffle turns off again", !model.playModes.shuffle)
 
             // Seeking: a click at three quarters of the bar.
             let dayBeforeSeek = agenda.selectedOffset
@@ -363,7 +419,7 @@ extension NotchController {
             await pause(0.5)
             capture(panel, to: "\(prefix)-5-open-volume.png")
             notch.close()
-            for frame in 0..<5 {
+            for frame in 0..<12 {
                 await pause(0.04)
                 capture(panel, to: "\(prefix)-6-closing-\(frame).png")
             }
@@ -375,12 +431,39 @@ extension NotchController {
             notch.showNotification(NotchNotification(
                 id: 2, bundleID: "com.apple.MobileSMS", title: "Marta", subtitle: "", body: "¿Comemos hoy?", date: Date()
             ), for: 30)
-            await pause(0.6)
+            // The first moments, to see how it comes out.
+            for frame in 0..<8 {
+                await pause(0.035)
+                capture(panel, to: "\(prefix)-7a-arrival-\(frame).png")
+            }
+            await pause(0.4)
             check("a notification widens the closed notch",
                   NotchLayout(notch: notch, geometry: geometry, hasTrack: true).kind == .notification)
             capture(panel, to: "\(prefix)-7b-notification.png")
             notch.dismissNotification()
             await pause(0.4)
+            // What the Mac itself says: the charger and a pair of AirPods, closed.
+            notch.dismissNotification()
+            await pause(0.5)
+            let plugged = PowerState(onAC: true, percent: 64, isCharging: true, isCharged: false, minutesToFull: 75)
+            let unplugged = PowerState(onAC: false, percent: 64, isCharging: false, isCharged: false, minutesToFull: nil)
+            if let event = PowerWatcher.event(from: unplugged, to: plugged) {
+                notch.showNotification(event, for: 30)
+                await pause(0.7)
+                capture(panel, to: "\(prefix)-7c-charging.png")
+                check("the charger shows in the closed notch", notch.notification?.title == "Cargando")
+            }
+            var pods = BluetoothAccessory.guess(name: "AirPods Pro de Frank")
+            pods.model = "AirPods Pro (2.ª gen.)"; pods.left = 100; pods.right = 96; pods.caseLevel = 85
+            notch.showNotification(SystemEventsModel.connectedEvent(for: BluetoothAccessory.guess(name: "AirPods Pro de Frank"), id: 77), for: 30)
+            await pause(0.5)
+            // The same event again with the model and the battery: it fills in, it does not stack.
+            notch.showNotification(SystemEventsModel.connectedEvent(for: pods, id: 77), for: 30)
+            await pause(0.7)
+            capture(panel, to: "\(prefix)-7d-airpods.png")
+            check("AirPods show with their battery, once", notch.notification?.accessory == "96 %" && notch.notificationCount == 1)
+            notch.dismissNotification()
+            await pause(0.5)
             notch.showHUD(NotchHUD(kind: .brightness, value: 0.85), for: 2.0)
             await pause(0.5)
             capture(panel, to: "\(prefix)-8-brightness.png")
@@ -504,6 +587,8 @@ extension NotchController {
             .takeRetainedValue()
         else { return }
 
+        NotchProbe.lastShapeSpan = Self.opaqueSpan(of: shot, points: panel.frame.width)
+
         let size = panel.frame.size
         let image = NSImage(size: size)
         image.lockFocus()
@@ -517,5 +602,30 @@ extension NotchController {
               let png = bitmap.representation(using: .png, properties: [:])
         else { return }
         try? png.write(to: URL(fileURLWithPath: path))
+    }
+
+    /// The horizontal span, in points, of what the window really draws opaque: the shape as
+    /// the user sees it, shadow and clear corners left out.
+    static func opaqueSpan(of image: CGImage, points: CGFloat) -> ClosedRange<CGFloat>? {
+        let width = image.width, height = min(image.height, 24)
+        guard width > 0, height > 0 else { return nil }
+        var pixels = [UInt8](repeating: 0, count: width * height * 4)
+        guard let context = CGContext(
+            data: &pixels, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else { return nil }
+        // The top rows of the picture: where the notch is, whatever its size.
+        context.draw(image, in: CGRect(x: 0, y: height - image.height, width: width, height: image.height))
+        var first: Int?, last: Int?
+        for x in 0..<width {
+            for y in 0..<height where pixels[(y * width + x) * 4 + 3] > 240 {
+                first = first ?? x
+                last = x
+                break
+            }
+        }
+        guard let first, let last else { return nil }
+        let scale = points / CGFloat(width)
+        return (CGFloat(first) * scale)...(CGFloat(last + 1) * scale)
     }
 }

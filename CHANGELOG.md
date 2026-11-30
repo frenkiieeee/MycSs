@@ -7,12 +7,19 @@ All notable changes to MycSs are listed here. The format follows
 ## [Unreleased]
 
 ### Added
+- Shuffle and repeat in the open notch's player (Spotify and Apple Music): two small
+  buttons beside the transport, lit when on; Apple Music also has "repeat one".
+- The notch tells what the Mac does: plugging or unplugging the charger ("Cargando", the
+  time left and the percent; "Sin cargador"; "Batería cargada"), and Bluetooth speakers and
+  headphones connecting or disconnecting. AirPods are recognised: their model's symbol and
+  the battery of each earbud and the case. It needs no permission (it listens to the audio
+  devices, not to Bluetooth) and can be turned off in Notch, Avisos, "Avisos del Mac".
 - Macs and screens without a notch (a notch-less MacBook, an external monitor): the
-  notch now sits at the very top, inside the menu bar and as tall as it, and stays
-  invisible until there is music, a notification or an indicator to show (or it can be
-  a floating island under the bar, round on every side). Notch,
-  Aspecto, "Pantallas sin notch": the shape (top of the screen or island), what it
-  does at rest (nothing, or an always visible pill) and the width of its zone. It opens
+  notch is now a **mini Dynamic Island**: a small round pill inside the menu bar, always
+  visible, that widens with music and drops down into a full island for a title, a
+  notification or the timer (or it can hang from the top edge like a notch, or float under
+  the bar). Notch, Aspecto, "Pantallas sin notch": the shape, whether it shows at rest or
+  stays invisible, and the width of its zone. It opens
   from the top centre edge of the screen, or from the new "Abrir el notch" item of the
   menu. The settings preview can show "Con notch" or "Sin notch" to try it on any Mac.
   The old fixed 170x28 pill, taller than the menu bar, is gone.
@@ -64,6 +71,15 @@ All notable changes to MycSs are listed here. The format follows
   can be turned off and has six animations (fade, slide, grow, pop, drop, blur).
 
 ### Changed
+- The notch settings show what each option does: movement, how it opens, new song,
+  surface, timer, accent, cover, visualiser, the shape and rest of the island, and the
+  volume indicator are now rows of cards, each with a small picture of itself and the one in
+  use lit, instead of menus.
+- The island on screens without a notch moves like the notch does, and better: its corners
+  follow the spring with the size (a capsule that rounds as it grows), the shadow comes and
+  goes with it instead of appearing at once, a notification or the timer comes out with a
+  little rebound (set by the movement style), and the island swells under the pointer and
+  squeezes when pressed. The notch with a physical cut-out is unchanged.
 - The notch always opens at the start: the home page and its first widget, not the page
   or widget it was left on (dragging files still opens the shelf).
 - «Avisos» keeps only what is pending. A notification leaves the list when it was
@@ -81,6 +97,11 @@ All notable changes to MycSs are listed here. The format follows
   animation (also for songs skipped in a row).
 
 ### Fixed
+- The island, and the notch too, slid to the side while opening (the shape stayed
+  anchored to the left and grew to the right) and sometimes closed without animating; with
+  two screens, pointing at one island made both swell. A `scaleEffect` over a size that is
+  animating was the cause. The self test now measures the drawn shape on every frame of the
+  opening.
 - Much lower CPU and battery use with the Mac unlocked: the app used about 50 % of a
   core doing nothing, and now about 1 % paused and 7 to 9 % while music plays (the notch's
   own animation). Three causes: the hidden lock screen panels kept drawing the lyrics,

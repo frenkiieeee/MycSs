@@ -33,6 +33,7 @@ Estos documentos son la memoria del proyecto: lo que una persona o un agente nec
 | 1f | Superficies del notch: cristal, teñido y temporizador de regla | [016](specs/016-notch-surfaces.md) |
 | 1g | MycSs en Macs y pantallas sin notch | [017](specs/017-screens-without-notch.md) |
 | 1h | El notch abre al principio y «Avisos» solo guarda lo pendiente | [018](specs/018-notch-start-and-checked-notifications.md) |
+| 1i | Isla sin saltos, avisos del Mac, aleatorio y repetir, ajustes con tarjetas | [019](specs/019-island-polish-events-and-modes.md) |
 | 6 | Notarización con Developer ID | pendiente |
 
 ## Cómo usarlos con agentes

@@ -21,6 +21,8 @@ extension SelfTest {
         testFirefoxFamily()
         testNotificationHistory()
         testNotchStartsAtTheBeginning()
+        await testPlayModes()
+        testSystemEvents()
         testClipboardImages()
         testTimerLayout()
         testSurfaces()
@@ -88,6 +90,98 @@ extension SelfTest {
         report(notch.tab == .home, "the next time it starts over again")
     }
 
+    /// A player that only records what it is told, for the engine's switches.
+    private final class RecordingPlayer: PlayerSource {
+        var id: NowPlaying.Source { .spotify }
+        var sent: [PlayerCommand] = []
+        var modes = PlayModes()
+        func readPosition(completion: @escaping (PlayerSnapshot) -> Void) {}
+        func readTrack(completion: @escaping (PlayerTrackMetadata) -> Void) {}
+        func artworkURL() -> String? { nil }
+        func send(_ command: PlayerCommand) { sent.append(command) }
+        func playModes() -> PlayModes? { modes }
+    }
+
+    @MainActor
+    private static func testPlayModes() async {
+        print("\n-- Shuffle and repeat --")
+        var modes = PlayModes()
+        report(modes.nextRepeat(supportsOne: false) == .all, "repeat goes from off to all")
+        modes.repeatMode = .all
+        report(modes.nextRepeat(supportsOne: false) == .off, "Spotify goes back to off (it has no repeat one)")
+        report(modes.nextRepeat(supportsOne: true) == .one, "Music goes on to repeat one")
+        modes.repeatMode = .one
+        report(modes.nextRepeat(supportsOne: true) == .off, "and then back to off")
+
+        let shuffleSpotify = AppleScriptValue.body(for: .toggleShuffle, app: "Spotify")
+        let repeatMusic = AppleScriptValue.body(for: .toggleRepeat, app: "Music")
+        report(shuffleSpotify == "set shuffling to not shuffling", "Spotify's shuffle is its own switch")
+        report(repeatMusic.contains("song repeat") && repeatMusic.contains("one"), "Music's repeat cycles off, all and one")
+        report(AppleScriptValue.body(for: .next, app: "Spotify") == "next track", "the other commands are as they were")
+
+        let player = RecordingPlayer()
+        let engine = SyncEngine(source: player)
+        await engine.perform(.toggleShuffle)
+        await engine.perform(.toggleRepeat)
+        let moved = await engine.modes
+        report(moved.shuffle && moved.repeatMode == .all, "pressing moves the switch at once, before the player answers")
+        report(player.sent == [.toggleShuffle, .toggleRepeat], "and sends the command to the player")
+    }
+
+    @MainActor
+    private static func testSystemEvents() {
+        print("\n-- The Mac's own events (spec 019) --")
+        let unplugged = PowerState(onAC: false, percent: 64, isCharging: false, isCharged: false, minutesToFull: nil)
+        let plugged = PowerState(onAC: true, percent: 64, isCharging: true, isCharged: false, minutesToFull: 75)
+        report(PowerWatcher.event(from: nil, to: plugged) == nil, "the first reading says nothing")
+        let charging = PowerWatcher.event(from: unplugged, to: plugged)
+        report(charging?.title == "Cargando" && charging?.accessory == "64 %" && charging?.symbolName == "bolt.fill",
+               "plugging in says it is charging, with the percent")
+        report(charging?.body == "Llena en 1 h 15 min", "and how long it takes: \(charging?.body ?? "-")")
+        report(PowerWatcher.event(from: plugged, to: unplugged)?.title == "Sin cargador", "unplugging says so")
+        var steady = plugged; steady.percent = 65
+        report(PowerWatcher.event(from: plugged, to: steady) == nil, "a percent more is not an event")
+        var full = plugged; full.percent = 100; full.isCharged = true
+        report(PowerWatcher.event(from: plugged, to: full)?.title == "Batería cargada", "reaching full says so")
+        report(PowerWatcher.event(from: unplugged, to: full)?.symbolName == "battery.100percent.bolt",
+               "plugging in when it is already full does not say it is charging")
+
+        let a = AudioDeviceWatcher.Device(uid: "a", name: "AirPods Pro de Frank")
+        let b = AudioDeviceWatcher.Device(uid: "b", name: "JBL Flip")
+        let change = AudioDeviceWatcher.difference(from: ["a": a], to: ["b": b])
+        report(change.connected == [b] && change.gone == [a], "a device that came and one that went are told apart")
+        report(AudioDeviceWatcher.difference(from: ["a": a], to: ["a": a]).connected.isEmpty, "no change, no event")
+
+        report(BluetoothAccessory.guess(name: "AirPods Pro de Frank").symbol == "airpodspro", "AirPods Pro are known by name")
+        report(BluetoothAccessory.guess(name: "AirPods Max").symbol == "airpodsmax", "so are the Max")
+        report(BluetoothAccessory.guess(name: "JBL Flip 6").symbol == "hifispeaker.fill", "a speaker has its own symbol")
+        report(BluetoothAccessory.guess(name: "WH-1000XM5").symbol == "headphones", "and any other headphones, the plain ones")
+
+        let json = """
+        {"SPBluetoothDataType":[{"device_connected":[{"AirPods de Frank":{"device_productID":"0x2013","device_vendorID":"0x004C",
+        "device_batteryLevelLeft":"100%","device_batteryLevelRight":"96%","device_batteryLevelCase":"85%"}}]}]}
+        """
+        let found = BluetoothAccessory.parse(profiler: Data(json.utf8), name: "AirPods de Frank")
+        report(found?.model == "AirPods (3.ª gen.)" && found?.symbol == "airpods.gen3", "the model comes from the system's report")
+        report(found?.left == 100 && found?.right == 96 && found?.caseLevel == 85, "with the battery of each earbud and the case")
+        report(found?.batteryText == "Izq. 100 % · Der. 96 % · Estuche 85 %", "written out: \(found?.batteryText ?? "-")")
+        report(found?.lowest == 96, "the lowest one is the one the notch shows")
+        report(BluetoothAccessory.parse(profiler: Data(json.utf8), name: "Otro") == nil, "a device that is not in the report is not made up")
+        if let found {
+            let event = SystemEventsModel.connectedEvent(for: found, id: 1)
+            report(event.title == "AirPods de Frank" && event.body == "Izq. 100 % · Der. 96 % · Estuche 85 %" && event.accessory == "96 %" && event.tint == "blue",
+                   "the connection event carries the name and the battery of each earbud and the case")
+        }
+        for symbol in ["airpods", "airpods.gen3", "airpods.gen4", "airpodspro", "airpodsmax", "bolt.fill", "bolt.slash.fill",
+                       "battery.100percent.bolt", "hifispeaker.fill", "headphones", "homepod.fill", "beats.headphones", "car.fill"] {
+            if NSImage(systemSymbolName: symbol, accessibilityDescription: nil) == nil { report(false, "the symbol \(symbol) exists") }
+        }
+        // What this Mac says right now, for whoever runs it.
+        let battery = PowerWatcher.read()
+        print("  (information) battery: \(battery.map { "\($0.percent) %, \($0.onAC ? "AC" : "battery")" } ?? "none")")
+        print("  (information) Bluetooth audio devices: \(AudioDeviceWatcher.bluetoothOutputs().count)")
+    }
+
     @MainActor
     private static func testClipboardImages() {
         print("\n-- Clipboard pictures --")
@@ -134,17 +228,47 @@ extension SelfTest {
         let notch = NotchModel()
 
         let hardware = NotchGeometry(notch: CGSize(width: 185, height: 32))
-        let attached = NotchGeometry.plain(menuBar: 24)
-        report(hardware.hasHardwareNotch && !attached.hasHardwareNotch, "a screen with a cut-out is told from one without")
-        report(!hardware.isIsland && hardware.topInset == 0 && hardware.contentGap == 185,
+        let pill = NotchGeometry.plain(menuBar: 24)
+        report(hardware.hasHardwareNotch && !pill.hasHardwareNotch, "a screen with a cut-out is told from one without")
+        report(!hardware.isRound && hardware.topInset == 0 && hardware.contentGap == 185,
                "a notch keeps its cut-out: not an island, no inset, the sides keep clear of it")
 
-        // The default: at the very top, inside the menu bar.
-        report(!attached.isIsland && attached.topInset == 0 && attached.notch.height == 24 && attached.contentGap == 22,
-               "without a notch it hangs from the top edge with the height of the menu bar, not taller")
-        report(attached.panelSize.height == hardware.panelSize.height, "and needs no room under the bar")
+        // The default: a mini island inside the menu bar, visible at rest.
+        report(pill.isPill && pill.isRound && !pill.isIsland && pill.contentGap == 22,
+               "without a notch the default is a mini island")
+        report(pill.topInset == 2 && pill.notch.height == 20 && pill.topInset + pill.notch.height <= pill.menuBar,
+               "it sits inside the menu bar, not under it")
+        report(pill.panelSize.height == hardware.panelSize.height + pill.topInset, "and needs no room under the bar")
+        let resting = NotchLayout(notch: notch, geometry: pill, hasTrack: false)
+        report(!pill.restsHidden && resting.kind == .idle && resting.body == CGSize(width: 110, height: 20) && resting.ear == 0,
+               "it is visible at rest, a small round pill: \(Int(resting.body.width)) x \(Int(resting.body.height))")
+        let pillMusic = NotchLayout(notch: { let n = NotchModel(); n.isListening = true; return n }(), geometry: pill, hasTrack: true)
+        report(pillMusic.kind == .wings && pillMusic.body.height == 20 && pillMusic.body.width >= resting.body.width,
+               "music keeps it at least as wide, and the cover and bars fit inside")
+        let pillNotification = { () -> NotchLayout in
+            let n = NotchModel()
+            n.showNotification(NotchNotification(id: 1, bundleID: "x", title: "t", subtitle: "", body: "b", date: Date()), for: 30)
+            return NotchLayout(notch: n, geometry: pill, hasTrack: false)
+        }()
+        report(pillNotification.kind == .notification && pillNotification.body.height > 20, "a notification drops it down into an island")
+
+        // The island's outline: its radius is animated, and never beyond a capsule.
+        var outline = IslandShape(radius: 24)
+        let capsule = outline.path(in: CGRect(x: 0, y: 0, width: 110, height: 20)).boundingRect
+        report(capsule.size == CGSize(width: 110, height: 20), "the island outline keeps the size it is given")
+        outline.animatableData = 6
+        report(outline.radius == 6, "and its corner radius is what the spring animates")
+        report(IslandShape(radius: 24).path(in: CGRect(x: 0, y: 0, width: 110, height: 20)).boundingRect.height == 20,
+               "a radius larger than the pill is held at a capsule, not a distorted shape")
+
+        // Hanging from the top edge like a notch, when asked for.
+        settings.notchPlainStyle = .attached
+        settings.notchPlainRest = .hidden
+        let attached = NotchGeometry.plain(menuBar: 24)
+        report(!attached.isRound && attached.topInset == 0 && attached.notch.height == 24,
+               "pegada arriba it has the height of the menu bar, like a notch")
         report(NotchLayout(notch: notch, geometry: attached, hasTrack: false).body == CGSize(width: 110, height: 24)
-               && attached.restsHidden, "it rests hidden, with a zone in the bar to point at")
+               && attached.restsHidden, "and it can rest hidden, with a zone in the bar to point at")
 
         // The floating island, when asked for.
         settings.notchPlainStyle = .island

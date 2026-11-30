@@ -164,7 +164,7 @@ cambio de canción. `CoverProvider` recuerda con qué canción vio cada URL y nu
 de otra; `ThemeEngine` lee la URL ya asentada aunque la portada saliera de la caché, y
 `SyncEngine` lee el título junto al artista para que no se mezclen dos canciones.
 
-**Sin notch.** Una pantalla sin recorte físico (`safeAreaInsets.top == 0`) usa `NotchGeometry.plain`: pegada al borde de arriba con el alto de la barra (por defecto), o isla flotante bajo la barra (`topInset`, esquinas redondas, sin orejas); en reposo invisible o visible (spec 017). El hueco entre las alas pasa de ancho del recorte a 22 pt (`contentGap`), y las filas de texto (aviso, título, temporizador) conservan un mínimo de 150 pt (`textGap`).
+**Sin notch.** Una pantalla sin recorte físico (`safeAreaInsets.top == 0`) usa `NotchGeometry.plain`: mini isla redonda dentro de la barra (por defecto, `isPill`, `topInset` 2), pegada al borde de arriba con el alto de la barra, o isla flotante bajo la barra (`topInset`); las islas (`isRound`) tienen esquinas redondas y no tienen orejas; en reposo visible (por defecto) o invisible (spec 017). El hueco entre las alas pasa de ancho del recorte a 22 pt (`contentGap`), y las filas de texto (aviso, título, temporizador) conservan un mínimo de 150 pt (`textGap`).
 
 **Varias pantallas.** Con otra pantalla conectada el notch sale también en ella, como una píldora arriba en el centro (Preferencias › Notch › Pantallas: solo la de la Mac, o todas; por defecto todas). Cada pantalla enseña lo mismo, pero se abre solo en la que pones el puntero. Se añade y se quita al conectar o desconectar pantallas.
 
@@ -421,6 +421,10 @@ inventar un color.
 Los halos del fondo llevan el color de la portada, no blanco: sobre un fondo negro,
 unos halos blancos se leen como un resplandor de la pantalla y no como el color del
 álbum.
+
+## Avisos del Mac y aleatorio y repetir
+
+`Notch/SystemEvents/` (spec 019): `PowerWatcher` (IOKit, solo enchufar, desenchufar y batería llena), `AudioDeviceWatcher` (CoreAudio; un dispositivo Bluetooth con salida que aparece o se va; sin permiso de Bluetooth) y `BluetoothAccessory` (modelo y batería con `system_profiler SPBluetoothDataType -json`, al conectarse y fuera del hilo principal). Se convierten en `NotchNotification` con `symbolName`, `tint` y `accessory` y no entran en el historial. Aleatorio y repetir: `PlayerCommand.toggleShuffle/.toggleRepeat`, `PlayModes`, `PlayerSource.playModes()` (Spotify y Music por AppleScript); el motor mueve el interruptor al instante y lo confirma 0,6 s después.
 
 ## Consumo de CPU y batería
 

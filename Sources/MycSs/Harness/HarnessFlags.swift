@@ -32,6 +32,10 @@ extension AppDelegate {
                 let volume = NotchHUD(kind: .volume, value: 0.62)
                 controller?.snapshot(to: "\(prefix)-closed.png", .closed)
                 controller?.snapshot(to: "\(prefix)-peek.png", .peek)
+                controller?.snapshot(to: "\(prefix)-event-charging.png", .macEvent(.charging))
+                controller?.snapshot(to: "\(prefix)-event-unplugged.png", .macEvent(.unplugged))
+                controller?.snapshot(to: "\(prefix)-event-airpods.png", .macEvent(.airpods))
+                controller?.snapshot(to: "\(prefix)-event-speaker-left.png", .macEvent(.speakerLeft))
                 controller?.snapshot(to: "\(prefix)-open.png", .open(.home))
                 controller?.snapshot(to: "\(prefix)-shelf.png", .open(.shelf))
                 controller?.snapshot(to: "\(prefix)-hud-volume.png", .hud(volume))
@@ -48,6 +52,16 @@ extension AppDelegate {
                 controller?.snapshot(to: "\(prefix)-notification.png", .notification(open: false))
                 controller?.snapshot(to: "\(prefix)-notification-open.png", .notification(open: true))
                 controller?.snapshot(to: "\(prefix)-timer-closed.png", .timerClosed)
+                NSApp.terminate(nil)
+            }
+        }
+
+        // `--cards-snapshot <png>` draws the option cards of the notch settings and quits.
+        if let index = CommandLine.arguments.firstIndex(of: "--cards-snapshot"),
+           CommandLine.arguments.count > index + 1 {
+            let path = CommandLine.arguments[index + 1]
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                OptionCardsSnapshot.run(path: path)
                 NSApp.terminate(nil)
             }
         }

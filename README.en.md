@@ -36,7 +36,7 @@ Always up to date: `brew upgrade --cask mycss` brings each new release. Want wha
 
 ## Requirements
 
-macOS 15 or later, and Spotify or Apple Music. Any Mac: with a notch it merges with the cut-out; without one it sits at the very top, inside the menu bar (to open it, move the pointer to the top centre of the screen or use "Abrir el notch" in the menu).
+macOS 15 or later, and Spotify or Apple Music. Any Mac: with a notch it merges with the cut-out; without one it is a mini Dynamic Island, a small round pill inside the menu bar that grows with music and notifications (to open it, point at it or use "Abrir el notch" in the menu).
 
 ## Other ways to install
 
