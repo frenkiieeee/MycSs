@@ -245,12 +245,14 @@ final class NotchModel {
     /// Shows the title and the artist for a few seconds.
     func peek(for seconds: TimeInterval = AppSettings.shared.notchPeekSeconds) {
         guard !isOpen else { return }
-        isPeeking = true
+        // Both ways with an explicit animation: relying only on the view noticing the
+        // change left the narrowing, at times, without any.
+        withAnimation(NotchMotion.peek) { isPeeking = true }
         peekTask?.cancel()
         peekTask = Task {
             try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
             guard !Task.isCancelled else { return }
-            isPeeking = false
+            withAnimation(NotchMotion.peek) { isPeeking = false }
         }
     }
 
