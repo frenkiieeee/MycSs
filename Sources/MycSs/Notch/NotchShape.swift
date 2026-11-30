@@ -50,3 +50,22 @@ struct NotchShape: Shape {
         return path
     }
 }
+
+/// The outline of an island: round on every side. It is its own shape, and not an
+/// `AnyShape` of a `RoundedRectangle`, so SwiftUI animates its radius with the same
+/// spring as the size. The radius is held at half the shortest side, so growing from the
+/// capsule to a full island rounds the corners as the height comes, with no jump.
+struct IslandShape: Shape {
+
+    var radius: CGFloat
+
+    var animatableData: CGFloat {
+        get { radius }
+        set { radius = newValue }
+    }
+
+    func path(in rect: CGRect) -> Path {
+        let r = min(max(radius, 0), min(rect.width, rect.height) / 2)
+        return RoundedRectangle(cornerRadius: r, style: .continuous).path(in: rect)
+    }
+}

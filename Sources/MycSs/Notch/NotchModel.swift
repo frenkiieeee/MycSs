@@ -58,6 +58,22 @@ enum NotchMotion {
         return .spring(duration: AppSettings.shared.notchPeekDuration, bounce: bounce)
     }
 
+    /// An island growing for a notification or the timer: it comes out with a little
+    /// life, like the phone's, instead of the stiff spring the closing uses. The
+    /// movement style the user chose sets how much.
+    static var islandIn: Animation {
+        switch style {
+        case .smooth: return .spring(response: 0.42, dampingFraction: 0.72)
+        case .bouncy: return .spring(response: 0.46, dampingFraction: 0.56)
+        case .snappy: return .spring(response: 0.28, dampingFraction: 0.82)
+        case .slow: return .spring(response: 0.7, dampingFraction: 0.9)
+        }
+    }
+
+    /// The little swell of an island under the pointer, and its squeeze when pressed. Always
+    /// used with `withAnimation` on the change, never as an `.animation` on the view.
+    static let islandTouch: Animation = .spring(response: 0.3, dampingFraction: 0.58)
+
     /// How the indicator comes in. The notch widens with it.
     static var hudIn: Animation {
         switch AppSettings.shared.notchHUDEntrance {
@@ -124,6 +140,10 @@ final class NotchModel {
     @ObservationIgnored private var lastHUDValue: [NotchHUD.Kind: CGFloat] = [:]
     /// Whether files are being dragged over the shelf.
     var shelfTargeted = false
+    /// The pointer is on the notch, and a button is down on it. An island answers both
+    /// with a small swell and a squeeze (it has nothing else to say it can be touched).
+    private(set) var isHovered = false
+    var isPressed = false
 
     /// A notification of another app, for a few seconds.
     private(set) var notification: NotchNotification?
@@ -168,6 +188,10 @@ final class NotchModel {
     func hover(_ inside: Bool, display: CGDirectDisplayID = 0) {
         hoverTask?.cancel()
         isHovering = inside
+        // Animated here, in the change itself: an `.animation` on the view would also
+        // take over the springs of opening and closing.
+        if isHovered != inside { withAnimation(NotchMotion.islandTouch) { isHovered = inside } }
+        if !inside, isPressed { withAnimation(NotchMotion.islandTouch) { isPressed = false } }
         if inside { hoverDisplay = display }
 
         if inside {

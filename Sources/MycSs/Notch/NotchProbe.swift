@@ -12,6 +12,8 @@ enum NotchSnapshot {
 
 /// Where the controls are, recorded only for the self test, which clicks on them.
 enum NotchProbe {
+    /// The horizontal span the window drew opaque in the last capture, in points.
+    static var lastShapeSpan: ClosedRange<CGFloat>?
     nonisolated(unsafe) static var isOn = false
     nonisolated(unsafe) static var frames: [String: CGRect] = [:]
 }

@@ -25,15 +25,26 @@ struct NotchGeometry {
 
     var hasHardwareNotch: Bool { hardware != nil }
 
+    /// The shape a screen without a cut-out takes, from the settings.
+    private var plainStyle: AppSettings.NotchPlainStyle? {
+        hasHardwareNotch ? nil : AppSettings.shared.notchPlainStyle
+    }
+
     /// A floating island, under the menu bar.
-    var isIsland: Bool { !hasHardwareNotch && AppSettings.shared.notchPlainStyle == .island }
+    var isIsland: Bool { plainStyle == .island }
+    /// A small island inside the menu bar.
+    var isPill: Bool { plainStyle == .pill }
+    /// Round on every side, with no ears: an island of either kind.
+    var isRound: Bool { isIsland || isPill }
     /// Nothing is drawn while there is nothing to show.
     var restsHidden: Bool { !hasHardwareNotch && AppSettings.shared.notchPlainRest == .hidden }
 
     /// The cut-out, or on a screen without one, the zone the notch rests in.
     var notch: CGSize {
         if let hardware { return hardware }
-        return CGSize(width: CGFloat(AppSettings.shared.notchPlainWidth), height: isIsland ? 30 : menuBar)
+        // The mini island leaves a hair of the bar above and below it.
+        let height: CGFloat = isIsland ? 30 : (isPill ? max(menuBar - 4, 18) : menuBar)
+        return CGSize(width: CGFloat(AppSettings.shared.notchPlainWidth), height: height)
     }
 
     /// The space in the middle of the closed notch that the sides leave free: the
@@ -57,7 +68,7 @@ struct NotchGeometry {
     var openHeader: CGFloat { hasHardwareNotch ? notch.height : 32 }
 
     /// How far under the top edge of the screen the shape hangs.
-    var topInset: CGFloat { isIsland ? menuBar + 6 : 0 }
+    var topInset: CGFloat { isIsland ? menuBar + 6 : (isPill ? 2 : 0) }
 
     /// The open notch is designed at this size and then scaled by the user's setting.
     static let baseOpen = CGSize(width: 640, height: 176)
@@ -191,8 +202,8 @@ struct NotchLayout: Equatable {
             ear = 0
             bottomRadius = 10
         }
-        // A floating island is round on every side and has no ears (spec 017).
-        if geometry.isIsland {
+        // An island is round on every side and has no ears (spec 017).
+        if geometry.isRound {
             ear = 0
             bottomRadius = kind == .open ? bottomRadius : 24
         }
