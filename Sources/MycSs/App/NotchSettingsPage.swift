@@ -68,6 +68,7 @@ struct NotchSettingsPage: View {
                     widgets
                 case .notifications:
                     notifications
+                    macEvents
                     systemBanners
                 case .system:
                     menuBar
@@ -104,15 +105,12 @@ struct NotchSettingsPage: View {
                     .monospacedDigit()
                     .frame(width: 50, alignment: .trailing)
             }
-            Picker("Movimiento", selection: $settings.notchMotion) {
-                ForEach(AppSettings.NotchMotionStyle.allCases, id: \.self) { Text($0.title).tag($0) }
-            }
-            Picker("Al abrirse", selection: $settings.notchOpenStyle) {
-                ForEach(AppSettings.NotchOpenStyle.allCases, id: \.self) { Text($0.title).tag($0) }
-            }
-            Picker("Canción nueva", selection: $settings.notchPeekStyle) {
-                ForEach(AppSettings.NotchPeekStyle.allCases, id: \.self) { Text($0.title).tag($0) }
-            }
+            OptionCards("Movimiento", selection: $settings.notchMotion, options: AppSettings.NotchMotionStyle.allCases,
+                        label: \.title, preview: OptionPreview.motion)
+            OptionCards("Al abrirse", selection: $settings.notchOpenStyle, options: AppSettings.NotchOpenStyle.allCases,
+                        label: { $0 == .together ? "A la vez" : "Primero a los lados, luego abajo" }, preview: OptionPreview.openStyle)
+            OptionCards("Canción nueva", selection: $settings.notchPeekStyle, options: AppSettings.NotchPeekStyle.allCases,
+                        label: \.title, preview: OptionPreview.peek)
             if settings.notchPeekStyle == .sides {
                 HStack {
                     Text("Ancho hacia los lados")
@@ -149,9 +147,8 @@ struct NotchSettingsPage: View {
 
     private var appearance: some View {
         Section("Aspecto") {
-            Picker("Superficie", selection: $settings.notchSurface) {
-                ForEach(AppSettings.NotchSurface.allCases, id: \.self) { Text($0.title).tag($0) }
-            }
+            OptionCards("Superficie", selection: $settings.notchSurface, options: AppSettings.NotchSurface.allCases,
+                        label: \.title, preview: OptionPreview.surface)
             if settings.notchSurface != .solid {
                 HStack {
                     Text("Transparencia")
@@ -173,18 +170,14 @@ struct NotchSettingsPage: View {
                     .monospacedDigit()
                     .frame(width: 50, alignment: .trailing)
             }
-            Picker("Temporizador", selection: $settings.notchTimerStyle) {
-                ForEach(AppSettings.NotchTimerStyle.allCases, id: \.self) { Text($0.title).tag($0) }
-            }
-            Picker("Color de acento", selection: $settings.notchAccent) {
-                ForEach(AppSettings.NotchAccent.allCases, id: \.self) { Text($0.title).tag($0) }
-            }
-            Picker("Portada", selection: $settings.notchCoverShape) {
-                ForEach(AppSettings.NotchCoverShape.allCases, id: \.self) { Text($0.title).tag($0) }
-            }
-            Picker("Visualizador", selection: $settings.notchVisualizerStyle) {
-                ForEach(AppSettings.NotchVisualizerStyle.allCases, id: \.self) { Text($0.title).tag($0) }
-            }
+            OptionCards("Temporizador", selection: $settings.notchTimerStyle, options: AppSettings.NotchTimerStyle.allCases,
+                        label: \.title, preview: OptionPreview.timer)
+            OptionCards("Color de acento", selection: $settings.notchAccent, options: AppSettings.NotchAccent.allCases, width: 86,
+                        label: \.title, preview: OptionPreview.accent)
+            OptionCards("Portada", selection: $settings.notchCoverShape, options: AppSettings.NotchCoverShape.allCases,
+                        label: \.title, preview: OptionPreview.cover)
+            OptionCards("Visualizador", selection: $settings.notchVisualizerStyle, options: AppSettings.NotchVisualizerStyle.allCases,
+                        label: \.title, preview: OptionPreview.visualizer)
             Text("El notch en reposo es siempre negro para fundirse con el recorte de la pantalla; el cristal aparece cuando crece. Guarda tu combinación como estilo en la pestaña «Estilos».")
                 .font(.callout)
                 .foregroundStyle(.secondary)
@@ -202,12 +195,10 @@ struct NotchSettingsPage: View {
     /// What a screen with no cut-out looks like (spec 017).
     private var plainScreens: some View {
         Section("Pantallas sin notch") {
-            Picker("Forma", selection: $settings.notchPlainStyle) {
-                ForEach(AppSettings.NotchPlainStyle.allCases, id: \.self) { Text($0.title).tag($0) }
-            }
-            Picker("En reposo", selection: $settings.notchPlainRest) {
-                ForEach(AppSettings.NotchPlainRest.allCases, id: \.self) { Text($0.title).tag($0) }
-            }
+            OptionCards("Forma", selection: $settings.notchPlainStyle, options: AppSettings.NotchPlainStyle.allCases,
+                        label: \.title, preview: OptionPreview.plain)
+            OptionCards("En reposo", selection: $settings.notchPlainRest, options: AppSettings.NotchPlainRest.allCases,
+                        label: \.title, preview: OptionPreview.rest)
             HStack {
                 Text("Ancho de la zona")
                 Slider(value: $settings.notchPlainWidth, in: 70...220)
@@ -216,10 +207,11 @@ struct NotchSettingsPage: View {
                     .frame(width: 50, alignment: .trailing)
             }
             Text("""
-            Vale para un Mac sin notch y para otras pantallas. Por defecto queda arriba del todo, dentro de la barra \
-            de menús; la isla flotante la baja justo debajo. Si en reposo no se ve nada, la música la hace aparecer; para \
-            abrirla, lleva el puntero al centro del borde de arriba de la pantalla (del ancho de \
-            arriba) o elige «Abrir el notch» en el menú de MycSs. En «Con un clic», pulsa la isla. \
+            Vale para un Mac sin notch y para otras pantallas. Por defecto es una mini isla redonda dentro de la barra \
+            de menús, siempre visible, que crece hacia abajo con la música, un aviso o el temporizador. «Pegada arriba» \
+            la deja como un notch, y la isla flotante la baja justo debajo. Si en reposo no se ve nada, la música la \
+            hace aparecer; para abrirla, apunta a ella (o al centro del borde de arriba de la pantalla) o elige «Abrir \
+            el notch» en el menú de MycSs. En «Con un clic», púlsala.
             Con «Sin notch» arriba, la vista previa enseña cómo queda aunque tu Mac tenga recorte.
             """)
             .font(.callout)
@@ -292,9 +284,8 @@ struct NotchSettingsPage: View {
     private var indicators: some View {
         Section("Volumen y brillo") {
             Toggle("Mostrar el volumen y el brillo en el notch", isOn: $settings.notchHUD)
-            Picker("Indicador", selection: $settings.notchHUDStyle) {
-                ForEach(AppSettings.NotchHUDStyle.allCases, id: \.self) { Text($0.title).tag($0) }
-            }
+            OptionCards("Indicador", selection: $settings.notchHUDStyle, options: AppSettings.NotchHUDStyle.allCases,
+                        label: \.title, preview: OptionPreview.hud)
             Picker("Número", selection: $settings.notchHUDNumber) {
                 ForEach(AppSettings.NotchHUDNumber.allCases, id: \.self) { Text($0.title).tag($0) }
             }
@@ -416,6 +407,21 @@ struct NotchSettingsPage: View {
                 Button("Permisos de Calendarios…") { Self.openPrivacy("Calendars") }
                 Button("Permisos de Recordatorios…") { Self.openPrivacy("Reminders") }
             }
+        }
+    }
+
+    /// What the Mac itself does: the charger, and Bluetooth sound devices (spec 019).
+    private var macEvents: some View {
+        Section("Avisos del Mac") {
+            Toggle("Al conectar o desconectar el cargador", isOn: $settings.notchEventPower)
+            Toggle("Al conectar o desconectar auriculares y altavoces Bluetooth", isOn: $settings.notchEventAudio)
+            Text("""
+            El notch avisa con una animación: «Cargando» con el porcentaje y el tiempo que falta, y \
+            los AirPods con su modelo y la batería de cada auricular y del estuche. No hace falta ningún \
+            permiso. Estos avisos no se guardan en «Avisos».
+            """)
+            .font(.callout)
+            .foregroundStyle(.secondary)
         }
     }
 

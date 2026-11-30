@@ -304,6 +304,9 @@ extension AppSettings {
 
     /// The shape on a screen with no cut-out.
     enum NotchPlainStyle: String, CaseIterable {
+        /// A small island, round on every side, inside the menu bar. It grows downward
+        /// into a full island when there is something to show.
+        case pill
         /// Hanging from the top edge, inside the menu bar, like a notch.
         case attached
         /// A floating island under the menu bar, round on every side.
@@ -311,14 +314,15 @@ extension AppSettings {
 
         var title: String {
             switch self {
-            case .attached: return "Arriba del todo, en la barra"
+            case .pill: return "Mini isla en la barra"
+            case .attached: return "Pegada arriba, como un notch"
             case .island: return "Isla flotante bajo la barra"
             }
         }
     }
 
     var notchPlainStyle: NotchPlainStyle {
-        get { NotchPlainStyle(rawValue: defaults.string(forKey: SettingKey.notchPlainStyle) ?? "") ?? .attached }
+        get { NotchPlainStyle(rawValue: defaults.string(forKey: SettingKey.notchPlainStyle) ?? "") ?? .pill }
         set { defaults.set(newValue.rawValue, forKey: SettingKey.notchPlainStyle) }
     }
 
@@ -329,13 +333,13 @@ extension AppSettings {
         var title: String {
             switch self {
             case .hidden: return "No se ve nada"
-            case .visible: return "Píldora siempre visible"
+            case .visible: return "Siempre visible"
             }
         }
     }
 
     var notchPlainRest: NotchPlainRest {
-        get { NotchPlainRest(rawValue: defaults.string(forKey: SettingKey.notchPlainRest) ?? "") ?? .hidden }
+        get { NotchPlainRest(rawValue: defaults.string(forKey: SettingKey.notchPlainRest) ?? "") ?? .visible }
         set { defaults.set(newValue.rawValue, forKey: SettingKey.notchPlainRest) }
     }
 
