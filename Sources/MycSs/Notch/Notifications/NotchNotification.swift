@@ -1,4 +1,5 @@
 import AppKit
+import SwiftUI
 
 /// One notification of another app, ready to draw.
 struct NotchNotification: Identifiable, Equatable, Codable {
@@ -11,6 +12,11 @@ struct NotchNotification: Identifiable, Equatable, Codable {
     /// An SF Symbol to use instead of an app icon, for what MycSs says itself
     /// (the timer ending).
     var symbolName: String? = nil
+    /// What goes at the right of the closed notch for what MycSs says itself: a battery
+    /// level, "Conectado". Empty for the notifications of other apps.
+    var accessory: String? = nil
+    /// The colour of its icon: "green", "blue", "amber" or "gray". Yellow when empty.
+    var tint: String? = nil
 
     /// The name of the app, from its bundle.
     var appName: String { Self.appName(for: bundleID, isOwn: symbolName != nil) }
@@ -19,6 +25,17 @@ struct NotchNotification: Identifiable, Equatable, Codable {
     var icon: NSImage? {
         guard symbolName == nil else { return nil }
         return Self.icon(for: bundleID)
+    }
+
+    /// The colour of the tile and the text that go with the icon.
+    var tintColor: Color {
+        switch tint {
+        case "green": return Color(red: 0.36, green: 0.84, blue: 0.5)
+        case "blue": return Color(red: 0.42, green: 0.74, blue: 1.0)
+        case "amber": return Color(red: 1.0, green: 0.72, blue: 0.35)
+        case "gray": return Color.white.opacity(0.55)
+        default: return brandYellow
+        }
     }
 
     /// The first line that says something: the title, or the body.

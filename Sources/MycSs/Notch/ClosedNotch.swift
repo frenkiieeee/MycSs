@@ -129,10 +129,19 @@ struct ClosedNotch: View {
         case .notification:
             if let notification = notch.notification {
                 HStack(spacing: 5) {
-                    Text(notification.appName)
-                        .font(.system(size: 10.5, weight: .medium))
-                        .foregroundStyle(.white.opacity(0.5))
-                        .lineLimit(1)
+                    if let accessory = notification.accessory {
+                        // For what the Mac itself says: a battery level, "Conectado".
+                        Text(accessory)
+                            .font(.system(size: 11.5, weight: .semibold, design: .rounded).monospacedDigit())
+                            .foregroundStyle(notification.tintColor)
+                            .contentTransition(.numericText())
+                            .lineLimit(1)
+                    } else {
+                        Text(notification.appName)
+                            .font(.system(size: 10.5, weight: .medium))
+                            .foregroundStyle(.white.opacity(0.5))
+                            .lineLimit(1)
+                    }
                     if notch.notificationCount > 1 {
                         // Several in a row from the same app.
                         Text("\(notch.notificationCount)")
@@ -183,11 +192,14 @@ struct NotificationIcon: View {
 
     var body: some View {
         if let symbol = notification.symbolName {
+            // What MycSs itself says (the timer, the charger, a pair of AirPods): a symbol on
+            // a coloured tile that gives a little bounce as it arrives.
             Image(systemName: symbol)
                 .font(.system(size: size * 0.6, weight: .semibold))
                 .foregroundStyle(.black.opacity(0.85))
+                .symbolEffect(.bounce, options: .nonRepeating, value: notification.id)
                 .frame(width: size, height: size)
-                .background(RoundedRectangle(cornerRadius: size * 0.26, style: .continuous).fill(brandYellow))
+                .background(RoundedRectangle(cornerRadius: size * 0.26, style: .continuous).fill(notification.tintColor))
         } else if let icon = notification.icon {
             Image(nsImage: icon)
                 .resizable()

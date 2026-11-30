@@ -12,6 +12,7 @@ final class NotchServices {
     let system: SystemStatsModel
     let clipboard: ClipboardModel
     let notifications: NotificationsModel
+    let systemEvents: SystemEventsModel
 
     init(demo: Bool = DemoFlags.isDemo) {
         agenda = AgendaModel(demo: demo)
@@ -21,5 +22,6 @@ final class NotchServices {
         system = SystemStatsModel()
         clipboard = ClipboardModel(demo: demo)
         notifications = NotificationsModel(demo: demo)
+        systemEvents = SystemEventsModel()
     }
 }

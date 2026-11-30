@@ -82,6 +82,8 @@ enum SettingKey {
     static let notchScale = "notchScale"
     static let notchVisualizerStyle = "notchVisualizerStyle"
     static let notchWidgetSelected = "notchWidgetSelected"
+    static let notchEventPower = "notchEventPower"
+    static let notchEventAudio = "notchEventAudio"
     static let notchWidgets = "notchWidgets"
     static let notchWings = "notchWings"
     static let overlayEnabled = "overlayEnabled"

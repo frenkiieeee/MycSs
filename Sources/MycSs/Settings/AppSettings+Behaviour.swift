@@ -136,13 +136,25 @@ extension AppSettings {
         set { defaults.set(Self.clamp(newValue, 2, 12), forKey: SettingKey.notchNotificationSeconds) }
     }
 
-    /// Whether the text of a notification is shown, or only that one arrived.
     /// Whether the last notifications are kept between runs.
     var notchNotificationKeepHistory: Bool {
         get { defaults.object(forKey: SettingKey.notchNotificationKeepHistory) as? Bool ?? true }
         set { defaults.set(newValue, forKey: SettingKey.notchNotificationKeepHistory) }
     }
 
+    /// Tell when the charger goes in or out, or the battery is full (spec 019).
+    var notchEventPower: Bool {
+        get { defaults.object(forKey: SettingKey.notchEventPower) as? Bool ?? true }
+        set { defaults.set(newValue, forKey: SettingKey.notchEventPower) }
+    }
+
+    /// Tell when Bluetooth speakers and headphones (AirPods too) connect or disconnect.
+    var notchEventAudio: Bool {
+        get { defaults.object(forKey: SettingKey.notchEventAudio) as? Bool ?? true }
+        set { defaults.set(newValue, forKey: SettingKey.notchEventAudio) }
+    }
+
+    /// Whether the text of a notification is shown, or only that one arrived.
     var notchNotificationShowBody: Bool {
         get { defaults.object(forKey: SettingKey.notchNotificationShowBody) as? Bool ?? true }
         set { defaults.set(newValue, forKey: SettingKey.notchNotificationShowBody) }

@@ -179,6 +179,10 @@ final class NotchController {
             guard AppSettings.shared.notchNotifications else { return }
             self?.notch.showNotification(notification)
         }
+        // The charger and Bluetooth speakers and headphones (spec 019).
+        services.systemEvents.onEvent = { [weak self] event in
+            self?.notch.showNotification(event, for: 5)
+        }
         services.timer.onFinish = { [weak self] in
             self?.notch.showNotification(NotchNotification(
                 id: Int64(Date().timeIntervalSince1970),
@@ -210,6 +214,7 @@ final class NotchController {
             MediaKeyTap.shared.uninstall()
         }
         services.notifications.stop()
+        services.systemEvents.stop()
         services.clipboard.stop()
         dragTracker.stop()
         AudioReactor.shared.stop()
@@ -350,6 +355,7 @@ final class NotchController {
     /// clipboard history. Both only run while the notch is on screen.
     private func updateServices() {
         let settings = AppSettings.shared
+        services.systemEvents.reload()
         if settings.notchNotifications {
             services.notifications.start()
         } else {
