@@ -35,6 +35,30 @@ enum PlayerCommand: Equatable {
     case previous
     /// Jumps to a position, in seconds.
     case seek(TimeInterval)
+    /// Turns shuffle on or off (Spotify and Music only).
+    case toggleShuffle
+    /// Goes to the next repeat mode (Spotify: off or all; Music: off, all or one).
+    case toggleRepeat
+}
+
+/// How a player repeats.
+enum RepeatMode: String, Equatable {
+    case off, all, one
+}
+
+/// Shuffle and repeat, as a player has them.
+struct PlayModes: Equatable {
+    var shuffle = false
+    var repeatMode: RepeatMode = .off
+
+    /// The repeat mode a press goes to. Spotify only knows off and all.
+    func nextRepeat(supportsOne: Bool) -> RepeatMode {
+        switch repeatMode {
+        case .off: return .all
+        case .all: return supportsOne ? .one : .off
+        case .one: return .off
+        }
+    }
 }
 
 /// Something that can tell MycSs what is playing.
@@ -65,11 +89,16 @@ protocol PlayerSource {
 
     /// Sends a command to the player, off the main thread.
     func send(_ command: PlayerCommand)
+
+    /// Shuffle and repeat, when the player has them. Blocks for an Apple Event, so not
+    /// on the main thread; `nil` when the player does not have them.
+    func playModes() -> PlayModes?
 }
 
 extension PlayerSource {
     func artworkData() -> Data? { nil }
     func send(_ command: PlayerCommand) {}
+    func playModes() -> PlayModes? { nil }
     /// The players that had something the last time they were read (only a hub
     /// knows more than one).
     var availableSources: [NowPlaying.Source] { [] }

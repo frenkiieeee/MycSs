@@ -104,6 +104,9 @@ struct BrowserMedia: Equatable {
         case .seek(let seconds):
             let target = String(format: "%.2f", max(0, seconds))
             return "(function(){\(pick)if(m){m.currentTime=\(target);return 'ok';}return '';})()"
+        case .toggleShuffle, .toggleRepeat:
+            // A web player has no switch that is the same everywhere.
+            return "''"
         }
     }
 

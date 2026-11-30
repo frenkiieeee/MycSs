@@ -127,6 +127,35 @@ struct AppleMusicSource: PlayerSource {
         AppleScriptValue.run(command, app: "Music", on: Self.queue)
     }
 
+    /// Shuffle, and repeat (off, all or one).
+    func playModes() -> PlayModes? {
+        Self.queue.sync {
+            guard let script = Self.compiledModesScript else { return nil }
+            var error: NSDictionary?
+            let output = script.executeAndReturnError(&error)
+            guard error == nil, output.numberOfItems >= 2 else { return nil }
+            return PlayModes(
+                shuffle: AppleScriptValue.string(output.atIndex(1)) == "true",
+                repeatMode: RepeatMode(rawValue: AppleScriptValue.string(output.atIndex(2))) ?? .off
+            )
+        }
+    }
+
+    private static let modesScript = """
+    if application "Music" is running then
+        tell application "Music"
+            try
+                return {shuffle enabled as text, song repeat as text}
+            on error
+                return {"false", "off"}
+            end try
+        end tell
+    else
+        return {"false", "off"}
+    end if
+    """
+    private static let compiledModesScript = NSAppleScript(source: modesScript)
+
     func artworkData() -> Data? {
         // On the player's own queue, so it never overlaps another Apple Event.
         Self.queue.sync {

@@ -179,6 +179,7 @@ final class SystemNowPlaying {
         case .next: line = "next"
         case .previous: line = "previous"
         case .seek(let seconds): line = String(format: "seek %.2f", max(0, seconds))
+        case .toggleShuffle, .toggleRepeat: return
         }
         lock.lock()
         let input = self.input

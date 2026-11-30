@@ -189,6 +189,19 @@ actor SyncEngine {
             }
             source.send(.previous)
 
+        case .toggleShuffle:
+            // The switch moves at once; the player is asked again to confirm it.
+            modes.shuffle.toggle()
+            source.send(.toggleShuffle)
+            confirmModesSoon()
+            return
+
+        case .toggleRepeat:
+            modes.repeatMode = modes.nextRepeat(supportsOne: nowPlaying.source == .appleMusic)
+            source.send(.toggleRepeat)
+            confirmModesSoon()
+            return
+
         case .seek(let seconds):
             let target = nowPlaying.durationSec > 0
                 ? min(max(seconds, 0), nowPlaying.durationSec)
@@ -202,6 +215,28 @@ actor SyncEngine {
         Task { [weak self] in
             try? await Task.sleep(nanoseconds: 300_000_000)
             await self?.poll()
+        }
+    }
+
+    /// Shuffle and repeat of the player being followed (Spotify and Music).
+    private(set) var modes = PlayModes()
+
+    /// Whether the player followed has the switches at all.
+    var supportsModes: Bool { nowPlaying.source == .spotify || nowPlaying.source == .appleMusic }
+
+    /// Asks the player for its shuffle and repeat. Off the actor's thread: it is an Apple Event.
+    func refreshModes() async {
+        let player = source
+        guard supportsModes else { return }
+        if let read = await Task.detached(priority: .utility, operation: { player.playModes() }).value, read != modes {
+            modes = read
+        }
+    }
+
+    private func confirmModesSoon() {
+        Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 600_000_000)
+            await self?.refreshModes()
         }
     }
 
@@ -328,6 +363,7 @@ actor SyncEngine {
         track.isPlaying = !isPaused
         track.positionSec = anchorPosition
         nowPlaying = track
+        Task { [weak self] in await self?.refreshModes() }
 
         Log.line("sync: track changed to '\(track.title)' by '\(track.artist)' (\(track.source.rawValue), \(track.spotifyURL ?? "no url"), album '\(track.album)')")
         lyrics = nil

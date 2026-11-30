@@ -123,6 +123,7 @@ final class PlayerHub: PlayerSource {
     func artworkData() -> Data? { active.artworkData() }
 
     func send(_ command: PlayerCommand) { active.send(command) }
+    func playModes() -> PlayModes? { active.playModes() }
 
     var availableSources: [NowPlaying.Source] {
         lock.lock(); defer { lock.unlock() }

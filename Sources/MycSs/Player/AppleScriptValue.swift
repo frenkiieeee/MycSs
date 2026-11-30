@@ -32,6 +32,24 @@ extension AppleScriptValue {
         case .previous: return "previous track"
         case .seek(let seconds):
             return "set player position to " + String(format: "%.2f", max(0, seconds))
+        case .toggleShuffle, .toggleRepeat:
+            return ""  // they differ between the apps: see `body(for:app:)`
+        }
+    }
+
+    /// What goes inside `tell application`, for a player that has the command.
+    static func body(for command: PlayerCommand, app: String) -> String {
+        let spotify = app == "Spotify"
+        switch command {
+        case .toggleShuffle:
+            return spotify ? "set shuffling to not shuffling" : "set shuffle enabled to not shuffle enabled"
+        case .toggleRepeat:
+            // Spotify has one switch; Music cycles off, all and one.
+            return spotify
+                ? "set repeating to not repeating"
+                : "if song repeat is off then\nset song repeat to all\nelse if song repeat is all then\nset song repeat to one\nelse\nset song repeat to off\nend if"
+        default:
+            return statement(for: command)
         }
     }
 
@@ -39,7 +57,9 @@ extension AppleScriptValue {
     static func run(_ command: PlayerCommand, app: String, on queue: DispatchQueue) {
         let source = """
         if application "\(app)" is running then
-            tell application "\(app)" to \(statement(for: command))
+            tell application "\(app)"
+        \(body(for: command, app: app))
+            end tell
         end if
         """
         queue.async {

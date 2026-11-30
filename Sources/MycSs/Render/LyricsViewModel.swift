@@ -139,6 +139,9 @@ final class LyricsViewModel {
 
     /// Whether the player is playing right now, for the play/pause icon.
     private(set) var isPlayingNow = false
+    /// Shuffle and repeat of the player (Spotify and Music), and whether it has them.
+    private(set) var playModes = PlayModes()
+    private(set) var supportsPlayModes = false
 
     private(set) var mode: OverlayMode = .lock
     @ObservationIgnored private var startedAt = Date()
@@ -164,6 +167,7 @@ final class LyricsViewModel {
     ///   player. The settings previews use it, so they never touch the music.
     init(demo: Bool = DemoFlags.isDemo) {
         isDemo = demo
+        supportsPlayModes = demo
         // One hub shared by the engine and the theme, so both follow the same
         // player.
         let hub = PlayerHub()
@@ -309,7 +313,10 @@ final class LyricsViewModel {
     /// Whether the notch is using the model.
     @ObservationIgnored private(set) var notchActive = false
     /// Whether the notch is open, which asks for a faster refresh.
-    @ObservationIgnored var notchExpanded = false
+    @ObservationIgnored var notchExpanded = false {
+        // Opened, the switches are read: they may have been changed in the player itself.
+        didSet { if notchExpanded, !oldValue, !isDemo { Task { await engine.refreshModes() } } }
+    }
 
     /// Turns the notch's use of the model on or off. The visual clock keeps
     /// running while either of them needs it.
@@ -465,6 +472,8 @@ final class LyricsViewModel {
         if isDemo {
             Log.line("demo: command \(command)")
             if command == .playPause { demoPaused.toggle() }
+            if command == .toggleShuffle { playModes.shuffle.toggle() }
+            if command == .toggleRepeat { playModes.repeatMode = playModes.nextRepeat(supportsOne: true) }
             return
         }
         Task { await engine.perform(command) }
@@ -807,6 +816,10 @@ final class LyricsViewModel {
         if self.lyricsNotFound != notFound { self.lyricsNotFound = notFound }
         let playing = await engine.isPlaying
         if self.isPlayingNow != playing { self.isPlayingNow = playing }
+        let modes = await engine.modes
+        if self.playModes != modes { self.playModes = modes }
+        let supports = await engine.supportsModes
+        if self.supportsPlayModes != supports { self.supportsPlayModes = supports }
 
         updateEntrance()
 

@@ -188,6 +188,35 @@ struct SpotifySource: PlayerSource {
         AppleScriptValue.run(command, app: "Spotify", on: Self.queue)
     }
 
+    /// Shuffle and repeat. Spotify has one switch for each.
+    func playModes() -> PlayModes? {
+        Self.queue.sync {
+            guard let script = Self.compiledModesScript else { return nil }
+            var error: NSDictionary?
+            let output = script.executeAndReturnError(&error)
+            guard error == nil, output.numberOfItems >= 2 else { return nil }
+            return PlayModes(
+                shuffle: AppleScriptValue.string(output.atIndex(1)) == "true",
+                repeatMode: AppleScriptValue.string(output.atIndex(2)) == "true" ? .all : .off
+            )
+        }
+    }
+
+    private static let modesScript = """
+    if application "Spotify" is running then
+        tell application "Spotify"
+            try
+                return {shuffling as text, repeating as text}
+            on error
+                return {"false", "false"}
+            end try
+        end tell
+    else
+        return {"false", "false"}
+    end if
+    """
+    private static let compiledModesScript = NSAppleScript(source: modesScript)
+
     /// The artwork URL for the current track. Read separately because it is only
     /// needed once per track; it can lag behind the track for a moment (see
     /// `CoverProvider`).

@@ -337,14 +337,45 @@ struct Transport: View {
 
     var body: some View {
         HStack(spacing: 0) {
+            if model.supportsPlayModes {
+                modeButton("shuffle", on: model.playModes.shuffle, id: "shuffle") { model.perform(.toggleShuffle) }
+            }
             button("backward.fill", size: 17, id: "previous") { model.perform(.previous) }
             button(model.isPlayingNow ? "pause.fill" : "play.fill", size: 26, id: "playPause") {
                 model.perform(.playPause)
             }
             .shadow(color: NotchPalette.accent(model).opacity(model.isPlayingNow ? 0.7 : 0), radius: 10)
             button("forward.fill", size: 17, id: "next") { model.perform(.next) }
+            if model.supportsPlayModes {
+                modeButton(model.playModes.repeatMode == .one ? "repeat.1" : "repeat",
+                           on: model.playModes.repeatMode != .off, id: "repeat") { model.perform(.toggleRepeat) }
+            }
         }
         .frame(maxWidth: .infinity)
+        .animation(NotchMotion.swap, value: model.supportsPlayModes)
+    }
+
+    /// Shuffle and repeat: small, and lit with the accent when on, with a dot under it so it
+    /// can be told from across the desk without reading the colour.
+    private func modeButton(_ symbol: String, on: Bool, id: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(spacing: 3) {
+                Image(systemName: symbol)
+                    .font(.system(size: 12.5, weight: .semibold))
+                    .foregroundStyle(on ? NotchPalette.accent(model) : .white.opacity(0.4))
+                    .contentTransition(.symbolEffect(.replace))
+                Circle()
+                    .fill(NotchPalette.accent(model))
+                    .frame(width: 3.5, height: 3.5)
+                    .opacity(on ? 1 : 0)
+                    .scaleEffect(on ? 1 : 0.3)
+            }
+            .frame(width: 30, height: 40)
+            .animation(NotchMotion.swap, value: on)
+        }
+        .buttonStyle(NotchPress(scale: 0.86))
+        .probe(id)
+        .help(id == "shuffle" ? "Reproducción aleatoria" : "Repetir")
     }
 
     private func button(
