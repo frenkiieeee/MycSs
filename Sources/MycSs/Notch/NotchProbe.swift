@@ -14,6 +14,8 @@ enum NotchSnapshot {
 enum NotchProbe {
     /// The horizontal span the window drew opaque in the last capture, in points.
     static var lastShapeSpan: ClosedRange<CGFloat>?
+    /// How many points down the drawn shape reaches, measured in the same picture.
+    static var lastShapeHeight: CGFloat?
     nonisolated(unsafe) static var isOn = false
     nonisolated(unsafe) static var frames: [String: CGRect] = [:]
 }

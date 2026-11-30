@@ -476,6 +476,97 @@ extension NotchController {
             notch.peek(for: 2)
             await pause(0.6)
             capture(panel, to: "\(prefix)-9-peek.png")
+            await pause(1.6)
+
+            // The title going away after a song change, in both styles: the narrowing must be
+            // seen as a movement through several sizes, not a jump.
+            let usualPeekStyle = AppSettings.shared.notchPeekStyle
+            for style in AppSettings.NotchPeekStyle.allCases {
+                AppSettings.shared.notchPeekStyle = style
+                await pause(0.3)
+                notch.peek(for: 0.6)
+                await pause(0.45)
+                var sizes: [Int] = []
+                for index in 0..<30 {
+                    await pause(0.04)
+                    capture(panel, to: "\(prefix)-9-peek-end-\(style.rawValue)-\(index).png")
+                    if let span = NotchProbe.lastShapeSpan { sizes.append(Int((span.upperBound - span.lowerBound).rounded())) }
+                    if let rows = NotchProbe.lastShapeHeight { sizes[sizes.count - 1] += Int(rows) * 1000 }
+                }
+                if sizes.isEmpty {
+                    print("  (information) the window could not be captured: the end of the peek (\(style.rawValue)) was not measured")
+                } else {
+                    print("  peek \(style.rawValue): \(sizes.map(String.init).joined(separator: " "))")
+                    let steps = Set(sizes).count
+                    check("the \(style.rawValue) peek narrows through several frames (\(steps) different sizes)", steps >= 5)
+                }
+                await pause(0.5)
+            }
+            AppSettings.shared.notchPeekStyle = usualPeekStyle
+
+            // The same, but started by a real change of song, through the path the app takes
+            // (the model publishes the new track and the controller sees it).
+            // The settings of a real user who saw this fail: a small closed island, the title
+            // dropping down, a wide peek. They are put back afterwards.
+            let usual = (AppSettings.shared.notchPeekSeconds, AppSettings.shared.notchPeekStyle,
+                         AppSettings.shared.notchClosedScale, AppSettings.shared.notchPeekWidth)
+            func putSettingsBack() {
+                AppSettings.shared.notchPeekSeconds = usual.0
+                AppSettings.shared.notchPeekStyle = usual.1
+                AppSettings.shared.notchClosedScale = usual.2
+                AppSettings.shared.notchPeekWidth = usual.3
+            }
+            AppSettings.shared.notchPeekSeconds = 1.5
+            AppSettings.shared.notchPeekStyle = .drop
+            AppSettings.shared.notchClosedScale = 0.5
+            AppSettings.shared.notchPeekWidth = 2.2
+            await pause(0.5)
+            model.previewNextSong()
+            var started = false
+            var changeSizes: [Int] = []
+            for _ in 0..<110 {
+                await pause(0.04)
+                capture(panel, to: "\(prefix)-9-song-change.png")
+                if let span = NotchProbe.lastShapeSpan {
+                    changeSizes.append(Int((span.upperBound - span.lowerBound).rounded()))
+                    started = started || notch.isPeeking
+                }
+            }
+            if changeSizes.isEmpty {
+                print("  (information) the window could not be captured: the change of song was not measured")
+            } else {
+                print("  song change: \(changeSizes.map(String.init).joined(separator: " "))")
+                check("a real change of song shows the peek", started)
+                let peak = changeSizes.max() ?? 0, rest = changeSizes.last ?? 0
+                let between = Set(changeSizes.filter { $0 < peak - 6 && $0 > rest + 6 }).count
+                check("... and it narrows through several widths (\(between))", between >= 3)
+            }
+            await pause(0.5)
+
+            // Closing after a change of song, with the song changing before, during or never.
+            for (label, changeAt) in [("before closing", -1), ("0.15 s into closing", 0), ("0.5 s into closing", 1)] {
+                notch.isPointerInside = { false }
+                notch.hover(true)
+                await pause(0.8)
+                if changeAt < 0 { model.previewNextSong(); await pause(0.4) }
+                notch.hover(false)
+                var sizes: [Int] = []
+                for frame in 0..<40 {
+                    await pause(0.025)
+                    if frame == 6, changeAt == 0 { model.previewNextSong() }
+                    if frame == 20, changeAt == 1 { model.previewNextSong() }
+                    capture(panel, to: "\(prefix)-9-close-after-song.png")
+                    if let span = NotchProbe.lastShapeSpan { sizes.append(Int((span.upperBound - span.lowerBound).rounded())) }
+                }
+                if sizes.isEmpty { print("  (information) not captured"); continue }
+                print("  closing, song changes \(label): \(sizes.map(String.init).joined(separator: " "))")
+                // The smallest it gets is the closed island, even when a peek widens it again.
+                let peak = sizes.first ?? 0, rest = sizes.min() ?? 0
+                let closing = sizes.prefix(while: { $0 > rest + 8 })
+                let between = Set(closing.filter { $0 < peak - 8 }).count
+                check("closing with the song changing \(label) goes through \(between) widths", between >= 3)
+                await pause(1.5)
+            }
 
             // The hover, through the same entry point the view uses.
             notch.isPointerInside = { false }
@@ -486,6 +577,7 @@ extension NotchController {
             await pause(0.5)
             check("leaving closes", !notch.isOpen)
 
+            putSettingsBack()
             print(failures == 0 ? "== all passed ==" : "== \(failures) FAILED ==")
             completion()
         }
@@ -588,6 +680,7 @@ extension NotchController {
         else { return }
 
         NotchProbe.lastShapeSpan = Self.opaqueSpan(of: shot, points: panel.frame.width)
+        NotchProbe.lastShapeHeight = Self.opaqueHeight(of: shot, points: panel.frame.height)
 
         let size = panel.frame.size
         let image = NSImage(size: size)
@@ -602,6 +695,23 @@ extension NotchController {
               let png = bitmap.representation(using: .png, properties: [:])
         else { return }
         try? png.write(to: URL(fileURLWithPath: path))
+    }
+
+    /// How far down, in points, the window draws something opaque.
+    static func opaqueHeight(of image: CGImage, points: CGFloat) -> CGFloat? {
+        let width = image.width, height = image.height
+        guard width > 0, height > 0 else { return nil }
+        var pixels = [UInt8](repeating: 0, count: width * height * 4)
+        guard let context = CGContext(
+            data: &pixels, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else { return nil }
+        context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        var last: Int?
+        let column = width / 2
+        for y in 0..<height where pixels[(y * width + column) * 4 + 3] > 240 { last = y }
+        guard let last else { return nil }
+        return CGFloat(last + 1) * points / CGFloat(height)
     }
 
     /// The horizontal span, in points, of what the window really draws opaque: the shape as

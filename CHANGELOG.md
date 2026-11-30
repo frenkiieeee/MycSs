@@ -97,6 +97,7 @@ All notable changes to MycSs are listed here. The format follows
   animation (also for songs skipped in a row).
 
 ### Fixed
+- The new-song banner of the notch and the island could narrow back with no animation, so it looked like it closed at once. The peek now comes and goes with its own explicit animation, and a test changes the song while the island is closed, open and closing.
 - The island, and the notch too, slid to the side while opening (the shape stayed
   anchored to the left and grew to the right) and sometimes closed without animating; with
   two screens, pointing at one island made both swell. A `scaleEffect` over a size that is
