@@ -43,6 +43,8 @@ struct Lyrics: Equatable {
     var source: Source
     /// Whether the word timings are real or synthesised.
     var wordTimingQuality: WordTimingQuality
+    /// How well the song found fits the one playing (`LyricsMatch`).
+    var matchScore: Double = 0
 
     enum Source: String {
         case lrclib

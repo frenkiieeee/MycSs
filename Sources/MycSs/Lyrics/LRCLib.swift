@@ -53,16 +53,22 @@ enum LRCLib {
                 group.addTask { await fetchSearch(for: plain, includeArtist: true) }
             }
 
-            // The first answer that passes the validation is used: the
-            // candidates are checked against the title, the artist and the
-            // length of the song, so a wrong song is rejected whoever answers.
+            // A confident answer is used at once; a doubtful one waits for the
+            // other lookups, which may have the right recording.
+            var best: Lyrics?
             for await result in group {
-                if let result { return result }
+                guard let result, result.matchScore > (best?.matchScore ?? -1) else { continue }
+                best = result
+                if result.matchScore >= LyricsMatch.confident {
+                    group.cancelAll()
+                    return result
+                }
             }
+            if let best { return best }
 
             // Nothing found. The search without the artist is the last resort:
-            // it returns many songs with the same title, and the validation is
-            // stricter with it.
+            // it returns many songs with the same title, and the validation
+            // still asks for the artist.
             return await fetchSearch(for: nowPlaying, includeArtist: false)
         }
     }
@@ -115,12 +121,15 @@ enum LRCLib {
             plainLyrics: object["plainLyrics"] as? String
         )
 
-        guard matches(candidate, nowPlaying: nowPlaying) else {
+        guard let score = LyricsMatch.score(
+            title: candidate.trackName, artists: [candidate.artistName],
+            duration: candidate.duration, for: nowPlaying
+        ) else {
             Log.line("lrclib: exact match rejected by validation")
             return nil
         }
 
-        return build(from: candidate)
+        return build(from: candidate, score: score)
     }
 
     // MARK: - Fuzzy search
@@ -158,93 +167,20 @@ enum LRCLib {
             )
         }
 
-        guard let best = pick(candidates, for: nowPlaying, strict: !includeArtist) else {
+        guard let best = LyricsMatch.best(candidates, for: nowPlaying, describe: {
+            ($0.trackName, [$0.artistName], $0.duration)
+        }) else {
             Log.line("lrclib: no acceptable match in search results (artist: \(includeArtist))")
             return nil
         }
 
-        Log.line("lrclib: matched '\(best.trackName)' by '\(best.artistName)'")
-        return build(from: best)
-    }
-
-    // MARK: - Matching
-
-    /// Chooses the candidate whose title matches and whose duration is closest.
-    ///
-    /// Showing the lyrics of a different song is worse than showing nothing, so
-    /// a candidate has to satisfy the checks below.
-    ///
-    /// - Parameter strict: when the search was made by title alone, the artist
-    ///   has to match as well, the results contain many different songs that
-    ///   share the title.
-    private static func pick(
-        _ candidates: [Candidate],
-        for nowPlaying: NowPlaying,
-        strict: Bool = false
-    ) -> Candidate? {
-        let wantTitle = normalise(nowPlaying.title)
-        let wantArtist = normalise(nowPlaying.artist)
-        guard !wantTitle.isEmpty else { return nil }
-
-        var titleMatches: [Candidate] = []
-        for candidate in candidates {
-            let gotTitle = normalise(candidate.trackName)
-            let gotArtist = normalise(candidate.artistName)
-            let titleOk = gotTitle == wantTitle
-                || gotTitle.contains(wantTitle)
-                || wantTitle.contains(gotTitle)
-            guard titleOk else { continue }
-            // In the strict case the artist has to be a real match, not a
-            // substring: "Danny Ocean" must not match "Danny Ocean Trio".
-            if strict, wantArtist.isEmpty || gotArtist.isEmpty {
-                continue
-            }
-            if strict {
-                let artistMatches = gotArtist == wantArtist
-                    || gotArtist.contains(wantArtist)
-                    || wantArtist.contains(gotArtist)
-                guard artistMatches else { continue }
-            }
-            titleMatches.append(candidate)
-        }
-
-        guard !titleMatches.isEmpty else { return nil }
-
-        // Prefer the closest duration: live cuts and edits share the title but
-        // not the length.
-        let target = nowPlaying.durationSec
-        guard target > 0 else { return titleMatches.first }
-
-        let sorted = titleMatches.sorted { lhs, rhs in
-            let left = lhs.duration.map { abs($0 - target) } ?? .greatestFiniteMagnitude
-            let right = rhs.duration.map { abs($0 - target) } ?? .greatestFiniteMagnitude
-            return left < right
-        }
-        return sorted.first
-    }
-
-    /// Validates a candidate against the playing track.
-    private static func matches(_ candidate: Candidate, nowPlaying: NowPlaying) -> Bool {
-        let gotTitle = normalise(candidate.trackName)
-        let wantTitle = normalise(nowPlaying.title)
-        guard !wantTitle.isEmpty else { return false }
-        guard gotTitle == wantTitle || gotTitle.contains(wantTitle) || wantTitle.contains(gotTitle) else {
-            return false
-        }
-
-        // The duration must be close. At the moment a track changes, the player
-        // can report the new title with the previous track's duration, so a title
-        // match is trusted even when the length disagrees.
-        if let duration = candidate.duration, nowPlaying.durationSec > 0 {
-            let difference = abs(duration - nowPlaying.durationSec)
-            if difference > 20 { return false }
-        }
-        return true
+        Log.line("lrclib: matched '\(best.candidate.trackName)' by '\(best.candidate.artistName)'")
+        return build(from: best.candidate, score: best.score)
     }
 
     // MARK: - Building
 
-    private static func build(from candidate: Candidate) -> Lyrics? {
+    private static func build(from candidate: Candidate, score: Double) -> Lyrics? {
         guard let synced = candidate.syncedLyrics else { return nil }
         var lines = LyricsParser.parseLRC(synced)
         lines = LyricsParser.filteringCredits(lines)
@@ -257,7 +193,8 @@ enum LRCLib {
             lines: lines,
             duration: candidate.duration ?? 0,
             source: .lrclib,
-            wordTimingQuality: .interpolated
+            wordTimingQuality: .interpolated,
+            matchScore: score
         )
     }
 

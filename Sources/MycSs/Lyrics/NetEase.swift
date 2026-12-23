@@ -51,13 +51,15 @@ enum NetEase {
 
     /// Fetches lyrics with per-word timing for the playing track.
     static func fetch(for nowPlaying: NowPlaying) async -> Lyrics? {
-        guard let songID = await searchSongID(for: nowPlaying) else { return nil }
-        return await fetchLyrics(songID: songID, for: nowPlaying)
+        guard let song = await searchSongID(for: nowPlaying) else { return nil }
+        var lyrics = await fetchLyrics(songID: song.id, for: nowPlaying)
+        lyrics?.matchScore = song.score
+        return lyrics
     }
 
     // MARK: - Search
 
-    private static func searchSongID(for nowPlaying: NowPlaying) async -> Int? {
+    private static func searchSongID(for nowPlaying: NowPlaying) async -> (id: Int, score: Double)? {
         let cleanTitle = cleanedTitle(nowPlaying.title)
         let artist = primaryArtist(nowPlaying.artist)
 
@@ -70,6 +72,7 @@ enum NetEase {
             "\(nowPlaying.title) \(nowPlaying.artist)",
         ]
 
+        var best: (id: Int, score: Double)?
         for query in queries {
             guard let url = searchURL(for: query) else { continue }
             guard let data = await HTTPCache.shared.data(for: url, headers: searchHeaders) else {
@@ -88,11 +91,13 @@ enum NetEase {
                 continue
             }
 
-            if let match = pick(songs, for: nowPlaying, cleanTitle: cleanTitle) {
-                Log.line("netease: matched '\(match.name)' (id \(match.id)) via '\(query)'")
-                return match.id
+            if let match = pick(songs, for: nowPlaying), match.score > (best?.score ?? -1) {
+                Log.line("netease: matched '\(match.candidate.name)' (id \(match.candidate.id)) via '\(query)'")
+                best = (match.candidate.id, match.score)
+                if match.score >= LyricsMatch.confident { break }
             }
         }
+        if let best { return best }
 
         Log.line("netease: no acceptable match for '\(cleanTitle)'")
         return nil
@@ -114,33 +119,10 @@ enum NetEase {
         ]
     }
 
-    /// Accepts a candidate only when the title matches and the length is close.
-    private static func pick(_ songs: [Song], for nowPlaying: NowPlaying, cleanTitle: String) -> Song? {
-        let want = LRCLib.normalise(cleanTitle)
-        guard !want.isEmpty else { return nil }
-
-        let titleMatches = songs.filter { song in
-            let got = LRCLib.normalise(song.name)
-            return got == want || got.contains(want) || want.contains(got)
+    private static func pick(_ songs: [Song], for nowPlaying: NowPlaying) -> (candidate: Song, score: Double)? {
+        LyricsMatch.best(songs, for: nowPlaying) {
+            ($0.name, $0.artists.map(\.name), $0.duration / 1000)
         }
-        guard !titleMatches.isEmpty else { return nil }
-
-        let target = nowPlaying.durationSec * 1000
-        guard target > 0 else { return titleMatches.first }
-
-        let sorted = titleMatches.sorted { abs($0.duration - target) < abs($1.duration - target) }
-        let best = sorted[0]
-
-        // A live cut or an edit shares the title but not the length.
-        if abs(best.duration - target) <= 20_000 { return best }
-
-        // At a track switch the player can report the new title with the
-        // previous track's duration, so an exact title match is still trusted.
-        if let exact = titleMatches.first(where: { LRCLib.normalise($0.name) == want }) {
-            Log.line("netease: matched on title only (duration disagreed)")
-            return exact
-        }
-        return nil
     }
 
     // MARK: - Lyrics

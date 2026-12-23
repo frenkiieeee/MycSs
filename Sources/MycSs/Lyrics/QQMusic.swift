@@ -26,13 +26,15 @@ enum QQMusic {
     ]
 
     static func fetch(for nowPlaying: NowPlaying) async -> Lyrics? {
-        guard let song = await search(for: nowPlaying) else { return nil }
-        return await fetchLyrics(of: song, for: nowPlaying)
+        guard let found = await search(for: nowPlaying) else { return nil }
+        var lyrics = await fetchLyrics(of: found.song, for: nowPlaying)
+        lyrics?.matchScore = found.score
+        return lyrics
     }
 
     // MARK: - Search
 
-    private static func search(for nowPlaying: NowPlaying) async -> Song? {
+    private static func search(for nowPlaying: NowPlaying) async -> (song: Song, score: Double)? {
         let title = NetEase.cleanedTitle(nowPlaying.title)
         let artist = NetEase.primaryArtist(nowPlaying.artist)
         guard !title.isEmpty else { return nil }
@@ -47,9 +49,9 @@ enum QQMusic {
                   let songs = parseSongs(data)
             else { continue }
 
-            if let match = pick(songs, for: nowPlaying, title: title, artist: artist) {
-                Log.line("qqmusic: matched '\(match.name)' (\(match.mid)) via '\(query)'")
-                return match
+            if let match = LyricsMatch.best(songs, for: nowPlaying, describe: { ($0.name, $0.singers, $0.seconds) }) {
+                Log.line("qqmusic: matched '\(match.candidate.name)' (\(match.candidate.mid)) via '\(query)'")
+                return (match.candidate, match.score)
             }
         }
         Log.line("qqmusic: no acceptable match for '\(title)'")
@@ -71,45 +73,6 @@ enum QQMusic {
             let seconds = (item["interval"] as? Double) ?? Double(item["interval"] as? Int ?? 0)
             return Song(mid: mid, name: name, singers: singers, seconds: seconds)
         }
-    }
-
-    /// Words that mark a different recording of the same title. They are only
-    /// accepted when the playing track says the same thing.
-    private static let variantMarkers = ["instrumental", "karaoke", "live", "remix", "acoustic", "cover"]
-
-    private static func pick(_ songs: [Song], for nowPlaying: NowPlaying, title: String, artist: String) -> Song? {
-        let wantTitle = LRCLib.normalise(title)
-        let wantArtist = LRCLib.normalise(artist)
-        let playing = nowPlaying.title.lowercased()
-        guard !wantTitle.isEmpty else { return nil }
-
-        let candidates = songs.filter { song in
-            let gotTitle = LRCLib.normalise(NetEase.cleanedTitle(song.name))
-            guard gotTitle == wantTitle else { return false }
-
-            // "Blinding Lights (Instrumental)" is not "Blinding Lights".
-            let lowerName = song.name.lowercased()
-            for marker in variantMarkers
-            where lowerName.contains(marker) && !playing.contains(marker) {
-                return false
-            }
-
-            // The artist has to be one of the credited ones.
-            if !wantArtist.isEmpty {
-                let artistOk = song.singers.contains { singer in
-                    let got = LRCLib.normalise(singer)
-                    return !got.isEmpty && (got == wantArtist || got.contains(wantArtist) || wantArtist.contains(got))
-                }
-                guard artistOk else { return false }
-            }
-            return true
-        }
-        guard !candidates.isEmpty else { return nil }
-
-        let target = nowPlaying.durationSec
-        guard target > 0 else { return candidates.first }
-        let best = candidates.min { abs($0.seconds - target) < abs($1.seconds - target) }!
-        return abs(best.seconds - target) <= 20 ? best : nil
     }
 
     // MARK: - Lyrics

@@ -94,10 +94,13 @@ actor LyricsProvider {
         cache[key] = lyrics
     }
 
-    /// Whether a result should replace the one already shown.
-    private static func isBetter(_ candidate: Lyrics, than current: Lyrics?) -> Bool {
+    /// Whether a result should replace the one already shown: it fits the song
+    /// clearly better, or it brings real word timing without fitting worse.
+    static func isBetter(_ candidate: Lyrics, than current: Lyrics?) -> Bool {
         guard let current else { return true }
+        if candidate.matchScore >= current.matchScore + 2 { return true }
         return candidate.wordTimingQuality == .real && current.wordTimingQuality != .real
+            && candidate.matchScore >= current.matchScore - 1
     }
 
     // MARK: - The race
