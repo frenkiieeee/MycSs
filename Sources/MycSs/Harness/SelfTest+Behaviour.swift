@@ -27,6 +27,7 @@ extension SelfTest {
         testTimerLayout()
         testSurfaces()
         testPlainScreens()
+        await testSync()
     }
 
     // MARK: - Spec 015
