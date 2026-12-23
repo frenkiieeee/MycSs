@@ -7,7 +7,7 @@ Estos documentos son la memoria del proyecto: lo que una persona o un agente nec
 | [brand/](brand/frenkiieeee.md) | Marca Frenkiieeee: paleta, tipografía, mascota, tono |
 | [architecture/](architecture/overview.md) | Cómo está montada la app y [cómo fluyen los datos](architecture/data-flow.md) |
 | [specs/](specs/_template.md) | Un spec por funcionalidad, antes de construirla |
-| [decisions/](decisions/001-applescript-no-mediaremote.md) | Decisiones difíciles de revertir, en formato corto (la [006](decisions/006-versionado-y-distribucion.md) trata de versiones y distribución, la [009](decisions/009-tap-en-el-repositorio.md) del tap de Homebrew) |
+| [decisions/](decisions/001-applescript-no-mediaremote.md) | Decisiones difíciles de revertir, en formato corto (la [006](decisions/006-versionado-y-distribucion.md) trata de versiones y distribución, la [009](decisions/009-tap-en-el-repositorio.md) del tap de Homebrew y la [010](decisions/010-now-playing-para-music.md) del respaldo de Apple Music) |
 | [architecture/internals.md](architecture/internals.md) | Notas técnicas por dentro: lectura de la música, retardo, notch, permisos, trampas |
 | [RELEASING.md](RELEASING.md) | Cómo se publica una versión |
 
@@ -34,6 +34,7 @@ Estos documentos son la memoria del proyecto: lo que una persona o un agente nec
 | 1g | MycSs en Macs y pantallas sin notch | [017](specs/017-screens-without-notch.md) |
 | 1h | El notch abre al principio y «Avisos» solo guarda lo pendiente | [018](specs/018-notch-start-and-checked-notifications.md) |
 | 1i | Isla sin saltos, avisos del Mac, aleatorio y repetir, ajustes con tarjetas | [019](specs/019-island-polish-events-and-modes.md) |
+| 1j | Sincronía, Apple Music y elección de la letra | [020](specs/020-sync-apple-music-lyrics.md) |
 | 6 | Notarización con Developer ID | pendiente |
 
 ## Cómo usarlos con agentes

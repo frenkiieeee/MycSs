@@ -7,6 +7,8 @@ All notable changes to MycSs are listed here. The format follows
 ## [Unreleased]
 
 ### Added
+- Move the lyrics earlier or later (up to 2 s): for every song in the lyrics settings
+  ("Sincronía"), or for the one playing from the menu ("Ajustar esta letra").
 - Shuffle and repeat in the open notch's player (Spotify and Apple Music): two small
   buttons beside the transport, lit when on; Apple Music also has "repeat one".
 - The notch tells what the Mac does: plugging or unplugging the charger ("Cargando", the
@@ -97,6 +99,15 @@ All notable changes to MycSs are listed here. The format follows
   animation (also for songs skipped in a row).
 
 ### Fixed
+- Lyrics ran late, about 0.4 s behind the voice on screen and 1 s with only the notch
+  (both Spotify and Apple Music).
+- Apple Music songs streamed outside the library are detected on macOS 26 and later,
+  where Music stops telling AppleScript what the current track is.
+- Lyrics of another artist or another recording (live, remix, much longer or shorter)
+  are no longer shown; a song may now have none rather than a wrong one.
+- Two songs in a row with the same title are told apart.
+- Apple Music's cover is asked again when it arrives late, and the previous song's is
+  never used.
 - The new-song banner of the notch and the island could narrow back with no animation, so it looked like it closed at once. The peek now comes and goes with its own explicit animation, and a test changes the song while the island is closed, open and closing.
 - The island, and the notch too, slid to the side while opening (the shape stayed
   anchored to the left and grew to the right) and sometimes closed without animating; with
