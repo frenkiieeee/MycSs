@@ -101,12 +101,15 @@ final class PlayerHub: PlayerSource {
     func readPosition(completion: @escaping (PlayerSnapshot) -> Void) {
         let candidates = candidateSources()
         forgetAllBut(candidates.map(\.id))
+        for source in sources where !candidates.contains(where: { $0.id == source.id }) { source.idle() }
         // A single candidate needs no comparison.
         if candidates.count == 1 {
             let only = candidates[0]
             setActive(only.id)
             only.readPosition { [self] snapshot in
                 note(only.id, title: snapshot.title)
+                var snapshot = snapshot
+                snapshot.source = only.id
                 completion(snapshot)
             }
             return
@@ -192,7 +195,8 @@ final class PlayerHub: PlayerSource {
     ) {
         guard index < candidates.count else {
             for (source, snapshot) in collected { note(source, title: snapshot.title) }
-            let (chosen, snapshot) = choose(from: collected, pinned: pinned)
+            var (chosen, snapshot) = choose(from: collected, pinned: pinned)
+            snapshot.source = chosen
             if let pinnedNow = pinned, chosen != pinnedNow { setPinned(nil) }
             setActive(chosen)
             completion(snapshot)

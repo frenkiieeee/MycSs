@@ -264,6 +264,29 @@ struct LyricsSettingsTab: View {
                     .foregroundStyle(.secondary)
                 }
 
+                Section("Sincronía") {
+                    HStack {
+                        Text("Adelantar o atrasar la letra")
+                        Slider(value: $settings.lyricsOffsetGlobal, in: -2...2)
+                        Text(String(format: "%+.2f s", settings.lyricsOffsetGlobal))
+                            .monospacedDigit()
+                            .frame(width: 58, alignment: .trailing)
+                    }
+                    HStack {
+                        Button("Sin ajuste") { settings.lyricsOffsetGlobal = 0 }
+                            .disabled(settings.lyricsOffsetGlobal == 0)
+                        Button("Olvidar los ajustes por canción") { settings.lyricsSongOffsets = [:] }
+                            .disabled(settings.lyricsSongOffsets.isEmpty)
+                    }
+
+                    Text("""
+                    En positivo la letra va antes. Sirve si tus auriculares o altavoces suenan con \
+                    retraso. Para una sola canción, usa «Ajustar esta letra» en el menú de MycSs.
+                    """)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                }
+
                 Section("Cambio de canción") {
                     Picker("Animación", selection: $settings.songTransition) {
                         ForEach(AppSettings.SongTransition.allCases, id: \.self) { kind in

@@ -51,13 +51,17 @@ struct SpotifySource: PlayerSource {
                 set pState to (player state as text)
                 set p to player position
                 set nm to name of current track
-                return {pState, p, nm}
+                set tid to ""
+                try
+                    set tid to id of current track
+                end try
+                return {pState, p, nm, tid}
             on error
-                return {"stopped", 0, ""}
+                return {"stopped", 0, "", ""}
             end try
         end tell
     else
-        return {"stopped", 0, ""}
+        return {"stopped", 0, "", ""}
     end if
     """
 
@@ -103,7 +107,7 @@ struct SpotifySource: PlayerSource {
     func readPosition(completion: @escaping (PlayerSnapshot) -> Void) {
         Self.queue.async {
             let started = Date()
-            let (isPlaying, position, title) = Self.runPosition()
+            let (isPlaying, position, title, trackID) = Self.runPosition()
             let latency = Date().timeIntervalSince(started)
 
             // The position is sampled somewhere along the round trip, so it is
@@ -120,7 +124,8 @@ struct SpotifySource: PlayerSource {
                 positionSec: adjusted,
                 title: title,
                 latency: latency,
-                takenAt: Date()
+                takenAt: Date(),
+                trackID: trackID
             ))
         }
     }
@@ -145,21 +150,22 @@ struct SpotifySource: PlayerSource {
 
     // MARK: - Script execution
 
-    private static func runPosition() -> (Bool, TimeInterval, String) {
-        guard let script = compiledPositionScript else { return (false, 0, "") }
+    private static func runPosition() -> (Bool, TimeInterval, String, String) {
+        guard let script = compiledPositionScript else { return (false, 0, "", "") }
         var error: NSDictionary?
         let output = script.executeAndReturnError(&error)
 
         if let error {
             report(error)
-            return (false, 0, "")
+            return (false, 0, "", "")
         }
-        guard output.numberOfItems >= 3 else { return (false, 0, "") }
+        guard output.numberOfItems >= 4 else { return (false, 0, "", "") }
 
         let state = AppleScriptValue.string(output.atIndex(1))
         let position = AppleScriptValue.number(output.atIndex(2))
         let title = AppleScriptValue.string(output.atIndex(3))
-        return (state.lowercased() == "playing", position, title)
+        let trackID = AppleScriptValue.string(output.atIndex(4))
+        return (state.lowercased() == "playing", position, title, trackID)
     }
 
     private static func runTrack() -> (String, String, String, Double, String) {

@@ -246,13 +246,13 @@ struct LyricsView: View {
                 inactive: inactiveColor,
                 fill: { word in
                     let duration = word.duration > 0 ? word.duration : 0.4
-                    let elapsed = model.position - word.startTime
+                    let elapsed = model.lyricsPosition - word.startTime
                     guard elapsed > 0 else { return 0 }
                     return min(max(elapsed / duration, 0), 1)
                 },
                 effect: effect,
                 font: font,
-                position: model.position,
+                position: model.lyricsPosition,
                 swells: true,
                 highlight: 1
             )

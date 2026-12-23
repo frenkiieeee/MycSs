@@ -72,7 +72,14 @@ actor CoverProvider {
                 }
                 return (image, .player, nil)
             }
-            guard let url = answer.url else { break }
+            guard let url = answer.url else {
+                // Music often has the artwork of a streamed song a moment late.
+                if track.source == .appleMusic, attempt < 2, !Task.isCancelled {
+                    try? await Task.sleep(nanoseconds: 700_000_000)
+                    continue
+                }
+                break
+            }
             if isStale(url, for: key, previousURL: previousURL) {
                 if attempt < 4 {
                     try? await Task.sleep(nanoseconds: 600_000_000)

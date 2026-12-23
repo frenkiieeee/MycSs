@@ -54,22 +54,27 @@ actor SyncEngine {
         return isPaused ? 1.5 : 0.5
     }
 
-    /// Position differences larger than this are treated as a seek rather than
-    /// as normal drift.
-    private static let largeJumpThreshold: TimeInterval = 4.0
-
     private var nowPlaying = NowPlaying()
     private var lyrics: Lyrics?
 
-    /// The position and the moment it was observed. The pair is the anchor the
-    /// interpolation works from.
-    private var anchorPosition: TimeInterval = 0
-    private var anchorDate: Date = Date()
-    /// Set when the position is known not to be advancing (the track is paused).
-    private var isPaused = false
+    /// The last reading of the position, moved on by the clock.
+    private var anchor = PlaybackAnchor()
+    private var isPaused: Bool { anchor.isPaused }
+
+    /// Readings are numbered: one that comes back after a newer one, or after a
+    /// command, is thrown away, so it cannot undo what happened meanwhile.
+    private var pollSerial = 0
+    private var appliedSerial = 0
+    private var generation = 0
 
     /// The title of the track whose metadata is currently loaded.
     private var loadedTitle: String = ""
+    /// The player and the player's own id of that track, so two songs with the
+    /// same title are told apart.
+    private var loadedSource: NowPlaying.Source = .none
+    private var loadedID: String = ""
+    /// Goes up with every new track.
+    private var trackSerial = 0
     /// Whether a metadata read is already in flight.
     private var isLoadingTrack = false
     /// Whether the lyrics of the current track are being fetched.
@@ -102,9 +107,28 @@ actor SyncEngine {
     var isLoadingLyrics: Bool { isLoading }
 
     /// The interpolated playback position, in seconds.
-    var position: TimeInterval {
-        guard !isPaused else { return anchorPosition }
-        return anchorPosition + Date().timeIntervalSince(anchorDate)
+    var position: TimeInterval { anchor.position() }
+
+    /// Everything a frame of the screen needs, in one hop to the actor.
+    var frame: Frame {
+        Frame(
+            track: nowPlaying, lyrics: lyrics, anchor: anchor,
+            isLoadingLyrics: isLoading, lyricsNotFound: lyricsNotFound,
+            isPlaying: isPlaying, modes: modes, supportsModes: supportsModes,
+            availableSources: source.availableSources
+        )
+    }
+
+    struct Frame {
+        var track: NowPlaying
+        var lyrics: Lyrics?
+        var anchor: PlaybackAnchor
+        var isLoadingLyrics: Bool
+        var lyricsNotFound: Bool
+        var isPlaying: Bool
+        var modes: PlayModes
+        var supportsModes: Bool
+        var availableSources: [NowPlaying.Source]
     }
 
     /// The index of the line that is active right now.
@@ -168,14 +192,11 @@ actor SyncEngine {
     /// position is moved at once, and the next poll corrects it if the player
     /// disagrees.
     func perform(_ command: PlayerCommand) {
+        // A reading already on its way was taken before this command.
+        generation += 1
         switch command {
         case .playPause:
-            if isPaused {
-                anchorDate = Date()
-            } else {
-                anchorPosition = position
-            }
-            isPaused.toggle()
+            anchor.setPaused(!isPaused)
             source.send(.playPause)
 
         case .next:
@@ -206,8 +227,7 @@ actor SyncEngine {
             let target = nowPlaying.durationSec > 0
                 ? min(max(seconds, 0), nowPlaying.durationSec)
                 : max(seconds, 0)
-            anchorPosition = target
-            anchorDate = Date()
+            anchor.set(target, at: Date(), paused: isPaused)
             source.send(.seek(target))
         }
 
@@ -247,7 +267,10 @@ actor SyncEngine {
     @discardableResult
     func cycleSource() async -> Bool {
         let moved = source.cycleSource()
-        if moved { await poll() }
+        if moved {
+            generation += 1
+            await poll()
+        }
         return moved
     }
 
@@ -260,65 +283,44 @@ actor SyncEngine {
     // MARK: - Polling
 
     private func poll() async {
+        pollSerial += 1
+        let serial = pollSerial
+        let issued = generation
         let snapshot = await withCheckedContinuation { continuation in
             source.readPosition { continuation.resume(returning: $0) }
         }
+        guard issued == generation, serial > appliedSerial else { return }
+        appliedSerial = serial
         await apply(snapshot)
     }
 
-    private func apply(_ snapshot: PlayerSnapshot) async {
-        let observed = snapshot.positionSec
-        let now = snapshot.takenAt
+    /// Takes one reading of the player.
+    func apply(_ snapshot: PlayerSnapshot) async {
+        let snapshotSource = snapshot.source == .none ? source.id : snapshot.source
 
-        // The playing state changed.
-        if snapshot.isPlaying != !isPaused {
-            isPaused = !snapshot.isPlaying
-        }
-
-        // A different title means a different track: fetch the rest of the
-        // metadata and the lyrics. This is the reliable signal, and it happens
-        // once per song.
+        // A different title, player or id means a different track: fetch the rest
+        // of the metadata and the lyrics. This is the reliable signal, and it
+        // happens once per song.
         //
         // This check comes first on purpose: it is also what handles the very
-        // first reading of a session, where the title is new. Returning early
-        // there would leave the app without lyrics until the next song.
-        if !snapshot.title.isEmpty, snapshot.title != loadedTitle {
+        // first reading of a session, where the title is new.
+        let differentID = !loadedID.isEmpty && !snapshot.trackID.isEmpty && snapshot.trackID != loadedID
+        if !snapshot.title.isEmpty,
+           snapshot.title != loadedTitle || snapshotSource != loadedSource || differentID {
             loadedTitle = snapshot.title
+            loadedSource = snapshotSource
+            loadedID = snapshot.trackID
+            // The position belongs to the new track, so the anchor starts again.
+            anchor.set(snapshot.positionSec, at: snapshot.takenAt, paused: !snapshot.isPlaying)
             await refreshTrackMetadata()
-            // The position belongs to the new track, so the anchor is reset.
-            anchorPosition = observed
-            anchorDate = now
             return
         }
+        if loadedID.isEmpty { loadedID = snapshot.trackID }
 
-        // The very first reading has no anchor to compare against: the position
-        // is simply taken as it is, without reporting a phantom seek.
-        if loadedTitle.isEmpty, nowPlaying.title.isEmpty {
-            anchorPosition = observed
-            anchorDate = now
-            return
+        let expected = anchor.position(at: snapshot.takenAt)
+        if anchor.observe(snapshot.positionSec, at: snapshot.takenAt, isPlaying: snapshot.isPlaying) {
+            Log.line("sync: seek detected (observed \(snapshot.positionSec), expected \(expected))")
         }
-
-        // Check for a seek.
-        let predicted = position
-        let difference = observed - predicted
-
-        if abs(difference) > Self.largeJumpThreshold {
-            // A seek, or the track restarted. Re-anchor without interpolating
-            // across the jump.
-            Log.line("""
-            sync: seek detected (observed \(observed), expected \(predicted))
-            """)
-            anchorPosition = observed
-        } else {
-            // Normal drift: move the anchor a little towards the observation.
-            // Trusting the observation completely would make the highlight jump
-            // backwards on every poll, because the sample is always a little
-            // stale. The correction is weighted so a single noisy sample
-            // cannot yank the highlight.
-            anchorPosition += difference * 0.5
-        }
-        anchorDate = now
     }
 
     // MARK: - Track metadata
@@ -361,11 +363,12 @@ actor SyncEngine {
         track.appBundleID = metadata.appBundleID
         track.source = source.id
         track.isPlaying = !isPaused
-        track.positionSec = anchorPosition
+        track.positionSec = position
         nowPlaying = track
         Task { [weak self] in await self?.refreshModes() }
 
         Log.line("sync: track changed to '\(track.title)' by '\(track.artist)' (\(track.source.rawValue), \(track.spotifyURL ?? "no url"), album '\(track.album)')")
+        trackSerial += 1
         lyrics = nil
         lyricsNotFound = false
         isLoading = true
@@ -394,7 +397,8 @@ actor SyncEngine {
         // sources take, and a later upgrade (real word timing) would keep it
         // stopped even longer.
         lyricsTask?.cancel()
-        lyricsTask = Task { [weak self] in await self?.loadLyrics(for: track) }
+        let serial = trackSerial
+        lyricsTask = Task { [weak self] in await self?.loadLyrics(for: track, serial: serial) }
     }
 
     private func readMetadata() async -> PlayerTrackMetadata {
@@ -409,9 +413,9 @@ actor SyncEngine {
     ///
     /// The first answer is shown at once. A later one replaces it only when it
     /// has real word timing and the first did not (`LyricsProvider` decides).
-    private func loadLyrics(for track: NowPlaying) async {
-        var found = await receive(from: LyricsProvider.shared.results(for: track), for: track)
-        guard !Task.isCancelled, loadedTitle == track.title else { return }
+    private func loadLyrics(for track: NowPlaying, serial: Int) async {
+        var found = await receive(from: LyricsProvider.shared.results(for: track), for: track, serial: serial)
+        guard !Task.isCancelled, trackSerial == serial else { return }
         isLoading = false
         guard !found else { return }
 
@@ -423,17 +427,17 @@ actor SyncEngine {
         Log.line("sync: no lyrics for '\(track.title)', trying again in 8 s")
 
         try? await Task.sleep(nanoseconds: 8_000_000_000)
-        guard !Task.isCancelled, loadedTitle == track.title else { return }
+        guard !Task.isCancelled, trackSerial == serial else { return }
 
-        found = await receive(from: LyricsProvider.shared.results(for: track), for: track)
+        found = await receive(from: LyricsProvider.shared.results(for: track), for: track, serial: serial)
         if found { Log.line("sync: the second try found lyrics for '\(track.title)'") }
     }
 
     /// Takes the lyrics from the stream as they arrive. Returns whether any did.
-    private func receive(from stream: AsyncStream<Lyrics>, for track: NowPlaying) async -> Bool {
+    private func receive(from stream: AsyncStream<Lyrics>, for track: NowPlaying, serial: Int) async -> Bool {
         var found = false
         for await result in stream {
-            guard !Task.isCancelled, loadedTitle == track.title else { return found }
+            guard !Task.isCancelled, trackSerial == serial else { return found }
             lyrics = result
             lyricsNotFound = false
             isLoading = false

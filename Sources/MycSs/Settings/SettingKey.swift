@@ -38,6 +38,8 @@ enum SettingKey {
     static let keyboardLightUp = "keyboardLightUp"
     static let lyricEffect = "lyricEffect"
     static let lyricsDepth = "lyricsDepth"
+    static let lyricsOffset = "lyricsOffset"
+    static let lyricsSongOffsets = "lyricsSongOffsets"
     static let notchAccent = "notchAccent"
     static let notchSurface = "notchSurface"
     static let notchPlainStyle = "notchPlainStyle"

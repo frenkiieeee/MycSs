@@ -37,6 +37,7 @@ final class SystemNowPlaying {
 
     private let lock = NSLock()
     private var process: Process?
+    private var consumers: Set<String> = []
     private var input: FileHandle?
     private var buffer = Data()
     private var latestState: State?
@@ -62,8 +63,10 @@ final class SystemNowPlaying {
 
     // MARK: - Lifecycle
 
-    func start() {
+    /// `consumer` is who needs it: the process runs while anyone does.
+    func start(for consumer: String = "browser") {
         lock.lock()
+        consumers.insert(consumer)
         if process?.isRunning == true { lock.unlock(); return }
         lock.unlock()
 
@@ -108,8 +111,13 @@ final class SystemNowPlaying {
         Log.line("nowplaying: reading the system's Now Playing")
     }
 
-    func stop() {
+    func stop(for consumer: String = "browser") {
         lock.lock()
+        consumers.remove(consumer)
+        guard consumers.isEmpty else {
+            lock.unlock()
+            return
+        }
         let process = self.process
         let input = self.input
         self.process = nil

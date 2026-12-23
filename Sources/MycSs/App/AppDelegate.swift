@@ -205,6 +205,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         lyrics.target = self
         menu.addItem(lyrics)
 
+        // For a song whose lyrics run early or late (spec 020).
+        let adjustItem = NSMenuItem(title: "Ajustar esta letra", action: nil, keyEquivalent: "")
+        let adjustMenu = NSMenu()
+        let current = NSMenuItem(title: "Esta canción: sin ajuste", action: nil, keyEquivalent: "")
+        current.isEnabled = false
+        adjustMenu.addItem(current)
+        for (title, step) in [("Adelantar 0,25 s", 0.25), ("Atrasar 0,25 s", -0.25), ("Quitar el ajuste", 0.0)] {
+            let item = NSMenuItem(title: title, action: #selector(adjustLyrics(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = step
+            adjustMenu.addItem(item)
+        }
+        adjustMenu.delegate = self
+        adjustItem.submenu = adjustMenu
+        menu.addItem(adjustItem)
+
         // The notch, for a screen where it rests hidden or that has no cut-out (spec 017).
         if AppSettings.shared.notchEnabled {
             let notchItem = NSMenuItem(title: "Abrir el notch", action: #selector(toggleNotch), keyEquivalent: "")
@@ -236,6 +252,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(quit)
 
         statusItem.menu = menu
+    }
+
+    @objc @MainActor private func adjustLyrics(_ sender: NSMenuItem) {
+        guard let step = sender.representedObject as? Double else { return }
+        Task { @MainActor in
+            guard let key = await overlayController.sharedModel.currentTrackKey() else { return }
+            let settings = AppSettings.shared
+            // 0 is «Quitar el ajuste».
+            settings.adjustLyrics(of: key, by: step == 0 ? -(settings.lyricsSongOffsets[key] ?? 0) : step)
+            Log.line("menu: lyrics of this song moved to \(settings.lyricsSongOffsets[key] ?? 0) s")
+        }
     }
 
     @objc private func openPreferences() {
@@ -321,5 +348,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func quit() {
         NSApp.terminate(nil)
+    }
+}
+
+extension AppDelegate: NSMenuDelegate {
+    /// Writes the adjustment of the song playing as the submenu opens.
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        guard let item = menu.items.first else { return }
+        Task { @MainActor in
+            let key = await overlayController.sharedModel.currentTrackKey()
+            let value = key.flatMap { AppSettings.shared.lyricsSongOffsets[$0] }
+            item.title = value.map { String(format: "Esta canción: %+.2f s", $0) } ?? "Esta canción: sin ajuste"
+        }
     }
 }

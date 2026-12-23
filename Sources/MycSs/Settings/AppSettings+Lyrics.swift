@@ -23,6 +23,34 @@ extension AppSettings {
         set { defaults.set(newValue, forKey: SettingKey.lyricsDepth) }
     }
 
+    // MARK: - Sync
+
+    /// How much earlier (positive) or later the lyrics go than the player says, in
+    /// seconds, for every song.
+    var lyricsOffsetGlobal: Double {
+        get { Self.clamp(defaults.object(forKey: SettingKey.lyricsOffset) as? Double ?? 0, -2, 2) }
+        set { defaults.set(Self.clamp(newValue, -2, 2), forKey: SettingKey.lyricsOffset) }
+    }
+
+    /// The adjustment of single songs, by track key, on top of the general one.
+    var lyricsSongOffsets: [String: Double] {
+        get { defaults.object(forKey: SettingKey.lyricsSongOffsets) as? [String: Double] ?? [:] }
+        set { defaults.set(newValue, forKey: SettingKey.lyricsSongOffsets) }
+    }
+
+    /// What the lyrics of this song are moved by.
+    func lyricsOffset(for trackKey: String) -> Double {
+        lyricsOffsetGlobal + (lyricsSongOffsets[trackKey] ?? 0)
+    }
+
+    /// Moves one song a step; back to zero forgets it.
+    func adjustLyrics(of trackKey: String, by step: Double) {
+        var all = lyricsSongOffsets
+        let value = Self.clamp((all[trackKey] ?? 0) + step, -2, 2)
+        all[trackKey] = abs(value) < 0.01 ? nil : value
+        lyricsSongOffsets = all
+    }
+
     // MARK: - Background
 
     /// The background style.

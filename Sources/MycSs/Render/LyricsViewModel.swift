@@ -17,6 +17,11 @@ final class LyricsViewModel {
     private(set) var lyrics: Lyrics?
     /// The interpolated playback position, in seconds.
     private(set) var position: TimeInterval = 0
+    /// The position the lyrics follow: the playback one plus the user's adjustment.
+    private(set) var lyricsPosition: TimeInterval = 0
+    /// The column starts moving this much before the line is sung, so the line has
+    /// arrived when the voice does.
+    private static let scrollLead: TimeInterval = 0.18
     /// The index of the active line.
     private(set) var activeLineIndex: Int?
     /// The track that is playing.
@@ -173,6 +178,13 @@ final class LyricsViewModel {
         let hub = PlayerHub()
         engine = SyncEngine(source: hub)
         themeEngine = ThemeEngine(source: hub)
+    }
+
+    /// The key of the song the player has now, asked directly: the picture can be
+    /// stopped while neither the lyrics nor the notch are on screen.
+    func currentTrackKey() async -> String? {
+        let track = await engine.current
+        return track.hasTrack ? track.trackKey : nil
     }
 
     /// Whether a player is playing right now, for the idle trigger.
@@ -625,6 +637,7 @@ final class LyricsViewModel {
         }
         revealLyricsIfReady()
         self.position = elapsed
+        self.lyricsPosition = elapsed
         self.isLoadingLyrics = false
         updateEntrance()
         // The demo plays until its play button is pressed (or `--demo-paused`).
@@ -786,13 +799,14 @@ final class LyricsViewModel {
             return
         }
 
-        let lyrics = await engine.currentLyrics
-        let position = await engine.position
-        let activeIndex = await engine.activeLineIndex
-        let track = await engine.current
-        let isLoading = await engine.isLoadingLyrics
-        let sources = await engine.availableSources
-        if sources != availableSources { availableSources = sources }
+        let frame = await engine.frame
+        let track = frame.track
+        let lyrics = frame.lyrics
+        // Worked out now, at the frame that will be drawn.
+        let position = frame.anchor.position()
+        let offset = AppSettings.shared.lyricsOffset(for: track.trackKey)
+        let activeIndex = lyrics?.activeLineIndex(at: position + offset + Self.scrollLead)
+        if frame.availableSources != availableSources { availableSources = frame.availableSources }
 
         // Only publish when something actually changed, so SwiftUI does not
         // re-render the whole lyric stack on every frame.
@@ -802,24 +816,27 @@ final class LyricsViewModel {
             // ones come in when they arrive.
             self.track = track
             beginLyricsSwap()
-        } else if !lyricsSwapping, self.lyrics?.lines.count != lyrics?.lines.count
-                    || self.lyrics?.source != lyrics?.source
-                    || self.lyrics?.wordTimingQuality != lyrics?.wordTimingQuality
-                    || self.activeLineIndex != activeIndex {
-            self.lyrics = lyrics
-            self.activeLineIndex = activeIndex
+        } else {
+            // The same song, from another player or with its details filled in.
+            if self.track != track { self.track = track }
+            if !lyricsSwapping,
+               self.lyrics?.lines.count != lyrics?.lines.count
+                || self.lyrics?.source != lyrics?.source
+                || self.lyrics?.wordTimingQuality != lyrics?.wordTimingQuality
+                || self.activeLineIndex != activeIndex {
+                self.lyrics = lyrics
+                self.activeLineIndex = activeIndex
+            }
         }
         revealLyricsIfReady()
         self.position = position
-        self.isLoadingLyrics = forceLoadingState || isLoading
-        let notFound = await engine.lyricsNotFound && track.hasTrack
+        self.lyricsPosition = position + offset
+        self.isLoadingLyrics = forceLoadingState || frame.isLoadingLyrics
+        let notFound = frame.lyricsNotFound && track.hasTrack
         if self.lyricsNotFound != notFound { self.lyricsNotFound = notFound }
-        let playing = await engine.isPlaying
-        if self.isPlayingNow != playing { self.isPlayingNow = playing }
-        let modes = await engine.modes
-        if self.playModes != modes { self.playModes = modes }
-        let supports = await engine.supportsModes
-        if self.supportsPlayModes != supports { self.supportsPlayModes = supports }
+        if self.isPlayingNow != frame.isPlaying { self.isPlayingNow = frame.isPlaying }
+        if self.playModes != frame.modes { self.playModes = frame.modes }
+        if self.supportsPlayModes != frame.supportsModes { self.supportsPlayModes = frame.supportsModes }
 
         updateEntrance()
 

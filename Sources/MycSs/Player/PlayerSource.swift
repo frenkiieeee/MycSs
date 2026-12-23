@@ -9,6 +9,10 @@ struct PlayerSnapshot {
     var title: String
     var latency: TimeInterval
     var takenAt: Date
+    /// The player's own id of the track, when it gives one.
+    var trackID: String = ""
+    /// Which player was read (a hub says which of its own).
+    var source: NowPlaying.Source = .none
 }
 
 /// The metadata that is expensive to read, fetched once per track.
@@ -93,12 +97,16 @@ protocol PlayerSource {
     /// Shuffle and repeat, when the player has them. Blocks for an Apple Event, so not
     /// on the main thread; `nil` when the player does not have them.
     func playModes() -> PlayModes?
+
+    /// The player is not being read any more: let go of what it keeps running.
+    func idle()
 }
 
 extension PlayerSource {
     func artworkData() -> Data? { nil }
     func send(_ command: PlayerCommand) {}
     func playModes() -> PlayModes? { nil }
+    func idle() {}
     /// The players that had something the last time they were read (only a hub
     /// knows more than one).
     var availableSources: [NowPlaying.Source] { [] }
