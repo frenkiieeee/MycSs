@@ -9,6 +9,18 @@ enum StyleDomain: String {
 
     /// The settings a style of this kind stores. Applying a style sets all of them,
     /// so a custom style is a complete picture, not a patch.
+    /// The layers of spec 024, and the island's own copies of what it may override.
+    private static var layerKeys: [String] {
+        [
+            SettingKey.notchColor, SettingKey.notchAccentColor, SettingKey.notchGradient,
+            SettingKey.notchGradientColor, SettingKey.notchBorder, SettingKey.notchGlow,
+            SettingKey.notchTexture, SettingKey.notchShadow, SettingKey.notchLeadingContent,
+            SettingKey.notchTrailingContent, SettingKey.notchTextSize,
+        ] + NotchSection.allCases.flatMap { section in
+            [section.flag] + section.keys.map(NotchSection.islandKey)
+        }
+    }
+
     var keys: [String] {
         switch self {
         case .lyrics:
@@ -27,11 +39,11 @@ enum StyleDomain: String {
                 SettingKey.notchScale, SettingKey.notchClosedScale, SettingKey.notchMotion, SettingKey.notchOpenStyle,
                 SettingKey.notchPeekStyle, SettingKey.notchPeekWidth, SettingKey.notchPeekSeconds, SettingKey.notchPeekDuration, SettingKey.notchVisualizerStyle, SettingKey.notchHUDStyle,
                 SettingKey.notchHUDNumber, SettingKey.notchHUDMotion, SettingKey.notchHUDEntrance,
-                SettingKey.notchAccent, SettingKey.notchCoverShape, SettingKey.notchWings, SettingKey.notchPeek,
+                SettingKey.notchAccent, SettingKey.notchCoverShape, SettingKey.notchMusicEntrance, SettingKey.notchWings, SettingKey.notchPeek,
                 SettingKey.notchWidgets, SettingKey.notchSurface, SettingKey.notchGlass, SettingKey.notchCorner,
                 SettingKey.notchTimerStyle, SettingKey.notchPlainStyle, SettingKey.notchPlainRest,
                 SettingKey.notchPlainWidth,
-            ]
+            ] + Self.layerKeys
         }
     }
 }

@@ -13,8 +13,16 @@ import SwiftUI
 final class AppSettings {
 
     static let shared = AppSettings()
+    /// The same settings seen from a screen without a notch (spec 024).
+    static let island = AppSettings(island: true)
 
-    let defaults = SettingsStore()
+    let defaults: SettingsStore
+
+    init(island: Bool = false) {
+        var store = SettingsStore()
+        store.island = island
+        defaults = store
+    }
 
     // MARK: - Energy
 

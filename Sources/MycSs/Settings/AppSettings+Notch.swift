@@ -102,11 +102,20 @@ extension AppSettings {
         case together
         /// First to the sides, then down.
         case sidesFirst
+        /// Down first, like a drop, and then wide (spec 024).
+        case drop
+        /// The width at once, the height unfolding after.
+        case unfold
+        /// Both together with a big rebound.
+        case zoom
 
         var title: String {
             switch self {
             case .together: return "A la vez"
             case .sidesFirst: return "Primero a los lados, luego hacia abajo"
+            case .drop: return "Gota"
+            case .unfold: return "Desplegar"
+            case .zoom: return "Zoom"
             }
         }
     }
@@ -176,13 +185,20 @@ extension AppSettings {
     }
 
     enum NotchVisualizerStyle: String, CaseIterable {
-        case bars, wave, dots, off
+        case bars, wave, dots
+        /// Spec 023.
+        case mirror, filled, beat, particles
+        case off
 
         var title: String {
             switch self {
             case .bars: return "Barras"
             case .wave: return "Onda"
             case .dots: return "Puntos"
+            case .mirror: return "Espejo"
+            case .filled: return "Onda rellena"
+            case .beat: return "Latido"
+            case .particles: return "Partículas"
             case .off: return "Ninguno"
             }
         }
@@ -285,7 +301,7 @@ extension AppSettings {
 
     /// Where the notch's accent colour comes from.
     enum NotchAccent: String, CaseIterable {
-        case album, yellow, white
+        case album, yellow, white, custom
         case amber, sky, rose
 
         var title: String {
@@ -296,6 +312,7 @@ extension AppSettings {
             case .amber: return "Ámbar"
             case .sky: return "Cielo"
             case .rose: return "Rosa"
+            case .custom: return "Propio"
             }
         }
     }
@@ -412,13 +429,40 @@ extension AppSettings {
         case rounded
         /// A circle that turns like a record while the music plays.
         case vinyl
+        /// A vinyl record with its grooves, label and arm (spec 023).
+        case record
+        case cd
+        case cassette
 
         var title: String {
             switch self {
             case .rounded: return "Cuadrada"
             case .vinyl: return "Disco que gira"
+            case .record: return "Vinilo con brazo"
+            case .cd: return "CD"
+            case .cassette: return "Casete"
             }
         }
+    }
+
+    /// How the cover comes in when the music starts (spec 023).
+    enum NotchMusicEntrance: String, CaseIterable {
+        case grow, drop, flash, wave, none
+
+        var title: String {
+            switch self {
+            case .grow: return "Crecer"
+            case .drop: return "Caer y rodar"
+            case .flash: return "Destello"
+            case .wave: return "Onda"
+            case .none: return "Ninguna"
+            }
+        }
+    }
+
+    var notchMusicEntrance: NotchMusicEntrance {
+        get { NotchMusicEntrance(rawValue: defaults.string(forKey: SettingKey.notchMusicEntrance) ?? "") ?? .grow }
+        set { defaults.set(newValue.rawValue, forKey: SettingKey.notchMusicEntrance) }
     }
 
     var notchCoverShape: NotchCoverShape {

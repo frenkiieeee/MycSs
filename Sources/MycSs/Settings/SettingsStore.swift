@@ -27,8 +27,22 @@ enum SettingsOverride {
 /// The saved settings, with the temporary layer on top.
 struct SettingsStore {
     private let base = UserDefaults.standard
+    /// Read and write as the island: its own value where it has one.
+    var island = false
 
-    func object(forKey key: String) -> Any? {
+    /// The key a setting really lives under, for this format.
+    private func resolved(_ key: String) -> String {
+        guard island, let section = NotchSection.of(key), raw(section.flag) as? Bool == true else { return key }
+        return NotchSection.islandKey(key)
+    }
+
+    private func raw(_ key: String) -> Any? {
+        if let layer = SettingsOverride.values, let entry = layer[key] { return entry }
+        return base.object(forKey: key)
+    }
+
+    func object(forKey name: String) -> Any? {
+        let key = resolved(name)
         if let layer = SettingsOverride.values, let entry = layer[key] { return entry }
         return base.object(forKey: key)
     }
@@ -37,7 +51,8 @@ struct SettingsStore {
         object(forKey: key) as? String
     }
 
-    func set(_ value: Any?, forKey key: String) {
+    func set(_ value: Any?, forKey name: String) {
+        let key = resolved(name)
         if SettingsOverride.capturing {
             SettingsOverride.values?[key] = .some(value)
         } else {

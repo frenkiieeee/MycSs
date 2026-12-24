@@ -77,7 +77,7 @@ enum StylePreset: String, CaseIterable, Identifiable {
 
 /// Ready-made looks for the notch: motion, indicators and colour at once.
 enum NotchLook: String, CaseIterable, Identifiable {
-    case sober, showy, quick, glass, island
+    case sober, showy, quick, glass, island, neon, retro, aurora
 
     var id: String { rawValue }
 
@@ -88,6 +88,9 @@ enum NotchLook: String, CaseIterable, Identifiable {
         case .quick: return "Rápido"
         case .glass: return "Cristal"
         case .island: return "Isla"
+        case .neon: return "Neón"
+        case .retro: return "Retro"
+        case .aurora: return "Aurora"
         }
     }
 
@@ -97,11 +100,17 @@ enum NotchLook: String, CaseIterable, Identifiable {
         case .showy: return "Elástica, a los lados primero, disco que gira, onda del color del álbum y anillo de volumen."
         case .quick: return "Respuesta inmediata, puntos amarillos y deslizador de volumen."
         case .glass: return "Cristal que deja ver lo de detrás, borde de luz, acento blanco y rebote suave."
+        case .neon: return "Borde de neón rosa, resplandor, latido y apertura en zoom."
+        case .retro: return "Casete, grano, ámbar y la cinta corriendo."
+        case .aurora: return "Degradado del álbum, partículas, CD y apertura que se despliega."
         case .island: return "Cristal teñido de ámbar, esquinas grandes, anillo de volumen y temporizador de regla."
         }
     }
 
     func apply(to s: AppSettings) {
+        // Every look sets the layers, so going from one to another leaves nothing behind.
+        Self.layers(s)
+        defer { extras(s) }
         switch self {
         case .sober:
             s.notchMotion = .smooth
@@ -151,6 +160,42 @@ enum NotchLook: String, CaseIterable, Identifiable {
             s.notchAccent = .white
             s.notchCoverShape = .rounded
             Self.surface(s, .glass, glass: 0.6, corner: 1.15)
+        case .neon:
+            s.notchMotion = .bouncy
+            s.notchOpenStyle = .zoom
+            s.notchPeekStyle = .sides
+            s.notchVisualizerStyle = .beat
+            s.notchHUDStyle = .ring
+            s.notchHUDNumber = .counting
+            s.notchHUDMotion = .elastic
+            s.notchHUDEntrance = .pop
+            s.notchAccent = .rose
+            s.notchCoverShape = .vinyl
+            Self.surface(s, .solid)
+        case .retro:
+            s.notchMotion = .smooth
+            s.notchOpenStyle = .drop
+            s.notchPeekStyle = .drop
+            s.notchVisualizerStyle = .mirror
+            s.notchHUDStyle = .segments
+            s.notchHUDNumber = .wheel
+            s.notchHUDMotion = .smooth
+            s.notchHUDEntrance = .slide
+            s.notchAccent = .amber
+            s.notchCoverShape = .cassette
+            Self.surface(s, .solid, corner: 0.85, timer: .ruler)
+        case .aurora:
+            s.notchMotion = .slow
+            s.notchOpenStyle = .unfold
+            s.notchPeekStyle = .sides
+            s.notchVisualizerStyle = .particles
+            s.notchHUDStyle = .slider
+            s.notchHUDNumber = .fixed
+            s.notchHUDMotion = .glide
+            s.notchHUDEntrance = .fade
+            s.notchAccent = .album
+            s.notchCoverShape = .cd
+            Self.surface(s, .solid, corner: 1.3)
         case .island:
             s.notchMotion = .bouncy
             s.notchOpenStyle = .together
@@ -163,6 +208,41 @@ enum NotchLook: String, CaseIterable, Identifiable {
             s.notchAccent = .amber
             s.notchCoverShape = .rounded
             Self.surface(s, .tinted, glass: 0.5, corner: 1.3, timer: .ruler)
+        }
+    }
+
+    /// The layers of spec 024, as they are with no look at all.
+    private static func layers(_ s: AppSettings) {
+        s.notchColor = "000000"
+        s.notchGradient = .none
+        s.notchBorder = .none
+        s.notchGlow = false
+        s.notchTexture = .none
+        s.notchShadow = .auto
+        s.notchLeadingContent = .cover
+        s.notchTrailingContent = .visualizer
+        s.notchTextSize = 1
+        s.notchMusicEntrance = .grow
+    }
+
+    /// What the looks that show the layers off add.
+    private func extras(_ s: AppSettings) {
+        switch self {
+        case .neon:
+            s.notchBorder = .neon
+            s.notchGlow = true
+            s.notchMusicEntrance = .flash
+        case .retro:
+            s.notchTexture = .grain
+            s.notchColor = "3A2412"
+            s.notchTrailingContent = .remaining
+            s.notchMusicEntrance = .drop
+        case .aurora:
+            s.notchGradient = .album
+            s.notchShadow = .strong
+            s.notchMusicEntrance = .wave
+        default:
+            break
         }
     }
 
