@@ -499,9 +499,24 @@ final class LyricsViewModel {
     func cycleSource() {
         if isDemo {
             Log.line("demo: next player")
+            // With pretend players (the notch self test) it moves between them.
+            if let next = PlayerHub.next(after: track.source, in: demoSources) {
+                availableSources = demoSources
+                track.source = next
+            }
             return
         }
         Task { await engine.cycleSource() }
+    }
+
+    /// Pretend players for the demo, so changing between them can be tried (the harness
+    /// sets them; empty otherwise).
+    @ObservationIgnored var demoSources: [NowPlaying.Source] = [] {
+        didSet {
+            guard isDemo else { return }
+            availableSources = demoSources
+            track.source = demoSources.first ?? .none
+        }
     }
 
     /// Whether the demo timeline was paused with the play button.
