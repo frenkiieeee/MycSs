@@ -62,7 +62,7 @@ After an update macOS may ask again for Accessibility and Full Disk Access.
 
 ## Privacy
 
-Everything runs on your Mac. Only the song title, artist and duration are sent, to LRCLIB, NetEase and QQ Music, to find the lyrics, and the title and artist to Deezer and Apple's catalogue when the player has no cover. With the browser on, the page's icon is downloaded from that site, without cookies. The update check runs only when you press the button. No analytics, no accounts.
+Everything runs on your Mac. Only the song title, artist and duration are sent, to LRCLIB, NetEase and QQ Music, to find the lyrics, and the title and artist to Deezer and Apple's catalogue when the player has no cover. With the browser on, the page's icon is downloaded from that site, without cookies. The app asks GitHub once a day whether there is a new version (you can turn this off in About) and when you press the button. No analytics, no accounts.
 
 ## Contributing
 

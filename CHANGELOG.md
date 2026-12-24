@@ -17,6 +17,8 @@ All notable changes to MycSs are listed here. The format follows
   already set keep their rule; change it in Notch, Avisos, "Dónde se ven".
 
 ### Added
+- MycSs checks once a day for a new version and says so in the notch and the menu; press it to
+  get the download. It never installs by itself, and it can be turned off in About.
 - Press an event in the calendar widget to change or delete it.
 - More layers for the notch (Notch, Aspecto): your own accent and background colours,
   gradients, borders, a glow while music plays, textures and shadow; what goes on each side

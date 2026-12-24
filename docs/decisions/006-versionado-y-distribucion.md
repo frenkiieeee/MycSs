@@ -10,7 +10,7 @@ MycSs solo se podía instalar compilándolo. Hace falta una versión fiable, una
 - Etiquetas de git `vX.Y.Z`. `CFBundleVersion` es el número de commits.
 - Distribución: DMG en GitHub Releases, `install.sh` y un cask de Homebrew en un tap propio. Sin notarizar: la primera apertura pide clic derecho > Abrir; `install.sh` y el cask explican o quitan la cuarentena.
 - Dejar un gancho `NOTARY_PROFILE` en `make-dmg.sh` para cuando haya Developer ID.
-- Las actualizaciones las comprueba el usuario con un botón en «Acerca de», nunca en segundo plano.
+- Las actualizaciones las comprueba el usuario con un botón en «Acerca de», nunca en segundo plano. **Sustituido por la [011](011-aviso-de-actualizaciones.md).**
 
 ## Consecuencias
 - La firma local cambia entre releases, así que macOS pierde Accesibilidad y Acceso total al disco al actualizar; se documenta.

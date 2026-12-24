@@ -40,6 +40,7 @@ Estos documentos son la memoria del proyecto: lo que una persona o un agente nec
 | 1m | Objetos de la portada y animaciones de música | [023](specs/023-cover-objects-and-music-animations.md) |
 | 1n | Capas del notch y valores propios para la isla | [024](specs/024-notch-layers-and-island.md) |
 | 1o | Crear y editar eventos como en Calendario | [025](specs/025-quick-add-calendar.md) |
+| 1p | Aviso de versión nueva | [026](specs/026-update-notice.md) |
 | 6 | Notarización con Developer ID | pendiente |
 
 ## Cómo usarlos con agentes

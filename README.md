@@ -129,7 +129,7 @@ open MycSs.app
 
 ### Actualizar y desinstalar
 
-- Actualizar: `brew upgrade --cask mycss` (o `--greedy-latest` con `mycss@nightly`), o vuelve a ejecutar `install.sh`, o usa «Buscar actualizaciones» en Preferencias > Acerca de. **Tras actualizar, macOS puede pedir de nuevo** Accesibilidad y Acceso total al disco (la app no está notarizada y su firma cambia).
+- Actualizar: `brew upgrade --cask mycss` (o `--greedy-latest` con `mycss@nightly`), o vuelve a ejecutar `install.sh`, o descarga el DMG desde Preferencias > Acerca de (MycSs avisa cuando hay una versión nueva, y «Buscar actualizaciones» lo comprueba cuando quieras). **Tras actualizar, macOS puede pedir de nuevo** Accesibilidad y Acceso total al disco (la app no está notarizada y su firma cambia).
 - Desinstalar: `brew uninstall --cask --zap mycss`, o `./scripts/uninstall.sh`. Quita la app, sus preferencias, la caché y los registros.
 
 ## Permisos
@@ -153,7 +153,7 @@ Todo ocurre en tu Mac. Lo único que sale es:
 - La **búsqueda de la letra**: título, artista y duración de la canción a [LRCLIB](https://lrclib.net), NetEase Cloud Music y QQ Music. Las letras se guardan en `~/Library/Caches/MycSs`; no se redistribuyen.
 - La **búsqueda de la portada** cuando el reproductor no la da: título y artista a los catálogos públicos de Deezer y Apple. Se guardan en `~/Library/Caches/MycSs/Covers2`.
 - Con el navegador activado, el **icono de la página** que suena se descarga de esa misma web, sin cookies. De una pestaña solo se busca letra si la página dice el artista (los sitios de música lo hacen); el título de cualquier otra página no sale de tu Mac.
-- La comprobación de versión, **solo si pulsas** «Buscar actualizaciones» (una consulta a la API pública de GitHub, sin datos tuyos).
+- La comprobación de versión: una vez al día y cuando pulsas «Buscar actualizaciones» (una consulta a la API pública de GitHub, sin datos tuyos). La diaria se apaga en Preferencias > Acerca de.
 
 No hay análisis de uso, cuentas ni conexiones en segundo plano. Los eventos, recordatorios y notificaciones se leen en local y no se envían a ningún sitio.
 
