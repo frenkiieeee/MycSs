@@ -255,6 +255,19 @@ enum SelfTest {
         if case .available = newer {} else { updatesOK = false }
         if case .failed = broken {} else { updatesOK = false }
         print(updatesOK ? "  OK: the release check tells newer, same and broken apart" : "  !! FAIL: release check wrong")
+
+        let json = #"{"tag_name":"v0.3.0","html_url":"https://example.com/r","assets":[{"browser_download_url":"https://example.com/M.dmg.sha256"},{"browser_download_url":"https://example.com/M.dmg"}]}"#
+        var picked = false
+        if case .available(let release) = UpdateChecker.interpret(Data(json.utf8), current: "0.2.5") {
+            picked = release.version == "0.3.0" && release.download?.lastPathComponent == "M.dmg"
+        }
+        print(picked ? "  OK: the download is the disk image, not its checksum" : "  !! FAIL: wrong download")
+        let now = Date()
+        let due = UpdateChecker.isDue(last: nil, now: now)
+            && !UpdateChecker.isDue(last: now.addingTimeInterval(-3600), now: now)
+            && UpdateChecker.isDue(last: now.addingTimeInterval(-90_000), now: now)
+            && UpdateChecker.isDue(last: now.addingTimeInterval(9_000), now: now)
+        print(due ? "  OK: the automatic check is once a day" : "  !! FAIL: the automatic check is not daily")
     }
 
     // MARK: - Keyboard light

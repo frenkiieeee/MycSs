@@ -37,6 +37,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         lockState.start()
 
+        // A new version: the menu offers it and the notch says it once (spec 026).
+        UpdateChecker.shared.onFound = { [weak self] in self?.installMenu() }
+        UpdateChecker.shared.announce = { [weak self] release in
+            self?.notchController.announceUpdate(release) ?? false
+        }
+        UpdateChecker.shared.startAutomatic()
+
         // The global shortcut for the screensaver.
         HotKeyManager.shared.onPress = { [weak self] in
             MainActor.assumeIsolated { self?.overlayController.togglePresentation() }
@@ -247,6 +254,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         preferences.target = self
         menu.addItem(preferences)
 
+        let newer = MainActor.assumeIsolated { UpdateChecker.shared.available?.version }
+        let update = NSMenuItem(
+            title: newer.map { "Actualizar a la \($0)…" } ?? "Buscar actualizaciones…",
+            action: #selector(checkForUpdates),
+            keyEquivalent: ""
+        )
+        update.target = self
+        menu.addItem(update)
+
         let quit = NSMenuItem(title: "Salir", action: #selector(quit), keyEquivalent: "q")
         quit.target = self
         menu.addItem(quit)
@@ -263,6 +279,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             settings.adjustLyrics(of: key, by: step == 0 ? -(settings.lyricsSongOffsets[key] ?? 0) : step)
             Log.line("menu: lyrics of this song moved to \(settings.lyricsSongOffsets[key] ?? 0) s")
         }
+    }
+
+    @objc @MainActor private func checkForUpdates() {
+        SettingsWindowController.shared.showAbout()
+        if UpdateChecker.shared.available == nil { UpdateChecker.shared.check() }
     }
 
     @objc private func openPreferences() {

@@ -201,7 +201,10 @@ final class NotificationsModel {
     /// leaves the history as well as the notch.
     func open(_ notification: NotchNotification) {
         remove(notification)
-        if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: notification.bundleID) {
+        // MycSs's own notice of a new version opens the page that has the download.
+        if notification.kind == "update" {
+            SettingsWindowController.shared.showAbout()
+        } else if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: notification.bundleID) {
             NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
         }
         if current?.id == notification.id { dismiss() }

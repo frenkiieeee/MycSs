@@ -19,6 +19,12 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
     static let shared = SettingsWindowController()
 
     /// Opens the settings window, bringing it to the front if it is already open.
+    /// Opens on «Acerca de», where the version and the updates are.
+    func showAbout() {
+        SettingsNavigation.shared.selection = .about
+        show()
+    }
+
     func show() {
         if let window {
             window.makeKeyAndOrderFront(nil)
@@ -652,8 +658,11 @@ struct ClockSettingsPage: View {
 
 struct AboutSettingsPage: View {
     @Bindable var updates = UpdateChecker.shared
+    @Bindable var settings = AppSettings.shared
+    @Bindable var revision = SettingsRevision.shared
 
     var body: some View {
+        let _ = revision.value
         VStack(spacing: 14) {
             Spacer()
             MascotImage(name: "mycss-state-auriculares-512")
@@ -700,21 +709,44 @@ struct AboutSettingsPage: View {
                 Button("Buscar actualizaciones") { updates.check() }
             case .checking:
                 ProgressView().controlSize(.small)
-            case .available(let version, let url):
-                Button("Descargar \(version)") { NSWorkspace.shared.open(url) }
+            case .available(let release):
+                HStack {
+                    Button("Descargar \(release.version)") {
+                        NSWorkspace.shared.open(release.download ?? release.page)
+                    }
                     .buttonStyle(.borderedProminent)
+                    Button("Ver novedades") { NSWorkspace.shared.open(release.page) }
+                    Button("Buscar de nuevo") { updates.check() }
+                }
             }
             switch updates.state {
             case .upToDate:
-                Text("Tienes la última versión.").font(.callout).foregroundStyle(.secondary)
-            case .available(let version, _):
-                Text("Hay una versión nueva: \(version).").font(.callout).foregroundStyle(.secondary)
+                note("Tienes la última versión.")
+            case .available(let release):
+                note("""
+                Hay una versión nueva: \(release.version). Abre el archivo descargado, arrastra MycSs a \
+                Aplicaciones, reemplaza y vuelve a abrirla. Si macOS no la deja abrir: Ajustes del \
+                Sistema, Privacidad y seguridad, «Abrir igualmente». Con Homebrew: brew upgrade --cask mycss
+                """)
             case .failed(let reason):
-                Text(reason).font(.callout).foregroundStyle(.secondary)
+                note(reason)
             default:
                 EmptyView()
             }
+            Toggle("Avisarme cuando haya una versión nueva", isOn: $settings.updateCheckAutomatic)
+                .toggleStyle(.checkbox)
+            note(settings.updateLastCheck.map {
+                "Última comprobación: \($0.formatted(date: .abbreviated, time: .shortened))"
+            } ?? "Comprueba una vez al día en GitHub, sin enviar datos tuyos.")
         }
+    }
+
+    private func note(_ text: String) -> some View {
+        Text(text)
+            .font(.callout)
+            .foregroundStyle(.secondary)
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: 420)
     }
 }
 

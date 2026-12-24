@@ -237,6 +237,24 @@ final class NotchController {
 
     // MARK: - Other screens
 
+    /// A newer version of MycSs (spec 026). Returns whether the notch could show it.
+    func announceUpdate(_ release: UpdateChecker.Release) -> Bool {
+        guard panel != nil, panel?.isVisible == true else { return false }
+        notch.showNotification(NotchNotification(
+            id: Int64(Date().timeIntervalSince1970),
+            bundleID: "com.mycss.lyrics",
+            title: "Nueva versión \(release.version)",
+            subtitle: "",
+            body: "Pulsa para actualizar",
+            date: Date(),
+            symbolName: "arrow.down.circle.fill",
+            accessory: release.version,
+            tint: "green",
+            kind: "update"
+        ), for: 8)
+        return true
+    }
+
     /// Opens the notch from the menu bar, or closes it (spec 017): the way in when
     /// it rests hidden and there is no cut-out to point at.
     func toggleFromMenu() {
