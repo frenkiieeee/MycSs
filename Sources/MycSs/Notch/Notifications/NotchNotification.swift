@@ -17,6 +17,9 @@ struct NotchNotification: Identifiable, Equatable, Codable {
     var accessory: String? = nil
     /// The colour of its icon: "green", "blue", "amber" or "gray". Yellow when empty.
     var tint: String? = nil
+    /// For what the Mac says: what it is about ("power", "audio"). A new one of the same
+    /// kind replaces the previous one.
+    var kind: String? = nil
 
     /// The name of the app, from its bundle.
     var appName: String { Self.appName(for: bundleID, isOwn: symbolName != nil) }
@@ -42,6 +45,13 @@ struct NotchNotification: Identifiable, Equatable, Codable {
     var headline: String { title.isEmpty ? body : title }
     /// What goes under it.
     var detail: String { title.isEmpty ? subtitle : (subtitle.isEmpty ? body : "\(subtitle) · \(body)") }
+
+    /// The headline for a group: from `NotificationQueue.summarizeFrom` of one app they
+    /// are counted instead of read one by one.
+    func headline(count: Int) -> String {
+        guard symbolName == nil, count >= NotificationQueue.summarizeFrom else { return shownHeadline }
+        return "\(count) avisos de \(appName)"
+    }
 
     /// What the notch writes: with «Mostrar el contenido» off, only who and that
     /// something arrived (MycSs's own, like the timer, always say what they are).

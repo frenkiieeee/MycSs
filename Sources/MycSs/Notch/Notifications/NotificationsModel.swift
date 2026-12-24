@@ -51,6 +51,10 @@ final class NotificationsModel {
     @ObservationIgnored var logsChanges = true
     @ObservationIgnored private var lastOpenAttempt = Date.distantPast
     @ObservationIgnored private var openPath: String?
+    /// The database that answered, for the reads off the main thread.
+    @ObservationIgnored private var readPath: String?
+    @ObservationIgnored private var isReading = false
+    @ObservationIgnored private var readAgain = false
 
     /// Where the database is. A test can point it somewhere else.
     @ObservationIgnored var overridePath: String? = ProcessInfo.processInfo.environment["MYCSS_NOTIFICATION_DB"]
@@ -255,7 +259,36 @@ final class NotificationsModel {
             return
         }
 
-        let fresh = NotificationDatabase.records(in: db, after: lastID)
+        read()
+    }
+
+    /// Reads everything that arrived, off the main thread: a burst of messages must not
+    /// stop the animations. Writes heard while reading ask for one more pass.
+    private func read() {
+        guard let path = readPath else { return }
+        if isReading {
+            readAgain = true
+            return
+        }
+        isReading = true
+        let after = lastID
+        DispatchQueue.global(qos: .userInitiated).async {
+            let fresh = NotificationDatabase.records(at: path, after: after)
+            DispatchQueue.main.async { [weak self] in
+                MainActor.assumeIsolated {
+                    guard let self else { return }
+                    self.isReading = false
+                    if self.db != nil { self.deliver(fresh.filter { $0.id > self.lastID }) }
+                    if self.readAgain {
+                        self.readAgain = false
+                        self.read()
+                    }
+                }
+            }
+        }
+    }
+
+    private func deliver(_ fresh: [NotchNotification]) {
         guard !fresh.isEmpty else { return }
         lastID = fresh.map(\.id).max() ?? lastID
 
@@ -286,6 +319,7 @@ final class NotificationsModel {
                 if sqlite3_prepare_v2(handle, "SELECT COUNT(*) FROM record", -1, &statement, nil) == SQLITE_OK {
                     sqlite3_finalize(statement)
                     db = handle
+                    readPath = path
                     if access != .granted, logsChanges { Log.line("notifications: reading \(path)") }
                     access = .granted
                     if timer != nil, openPath != path {

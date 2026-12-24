@@ -47,7 +47,8 @@ final class PowerWatcher {
     private func changed() {
         guard let now = Self.read() else { return }
         defer { last = now }
-        if let event = Self.event(from: last, to: now) { onEvent?(event) }
+        if AppSettings.shared.notchEventPower, let event = Self.event(from: last, to: now) { onEvent?(event) }
+        if AppSettings.shared.notchEventBattery, let event = SystemEvent.lowBattery(from: last, to: now) { onEvent?(event) }
     }
 
     // MARK: - Pure
@@ -59,7 +60,7 @@ final class PowerWatcher {
         func note(_ title: String, _ body: String, _ symbol: String, _ tint: String, _ accessory: String) -> NotchNotification {
             NotchNotification(
                 id: id, bundleID: "com.mycss.lyrics", title: title, subtitle: "", body: body,
-                date: now, symbolName: symbol, accessory: accessory, tint: tint
+                date: now, symbolName: symbol, accessory: accessory, tint: tint, kind: "power"
             )
         }
         let percent = "\(new.percent) %"

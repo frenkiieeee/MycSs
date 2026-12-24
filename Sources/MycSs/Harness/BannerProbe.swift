@@ -18,6 +18,10 @@ enum BannerProbe {
         print("accessibility trusted: \(AXIsProcessTrusted())")
         let reader = NotificationsModel()
         print("database: \(reader.checkAccess())")
+        if CommandLine.arguments.contains("--devices") {
+            await devices()
+            return
+        }
 
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
@@ -54,6 +58,40 @@ enum BannerProbe {
                 print("record \(record.id) \(record.bundleID) '\(record.title)' \(record.date)")
             }
             sqlite3_close(db)
+        }
+        print("== done ==")
+    }
+
+    /// `--banner-probe --devices`: which process draws what appears while a device is
+    /// connected, and whether it can be closed (spec 022). Connect the AirPods or the
+    /// speaker while it runs.
+    private static func devices() async {
+        print("Connect or disconnect the device now (40 s)...")
+        func windows() -> [Int: (owner: String, pid: pid_t, layer: Int, bounds: String)] {
+            let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] ?? []
+            var result: [Int: (String, pid_t, Int, String)] = [:]
+            for window in list {
+                guard let number = window[kCGWindowNumber as String] as? Int else { continue }
+                let bounds = (window[kCGWindowBounds as String] as? [String: Any] ?? [:])
+                    .sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: " ")
+                result[number] = (window[kCGWindowOwnerName as String] as? String ?? "?",
+                                  pid_t(window[kCGWindowOwnerPID as String] as? Int ?? 0),
+                                  window[kCGWindowLayer as String] as? Int ?? 0, bounds)
+            }
+            return result
+        }
+        var seen = Set(windows().keys)
+        for _ in 0..<80 {
+            try? await Task.sleep(nanoseconds: 500_000_000)
+            for (number, window) in windows() where seen.insert(number).inserted {
+                print("== new window of \(window.owner) (pid \(window.pid), layer \(window.layer), \(window.bounds))")
+                var lines: [String] = []
+                for element in children(AXUIElementCreateApplication(window.pid), kAXWindowsAttribute) {
+                    dump(element, depth: 0, into: &lines)
+                }
+                lines.prefix(60).forEach { print($0) }
+                if lines.isEmpty { print("  (nothing for Accessibility: it cannot be closed)") }
+            }
         }
         print("== done ==")
     }

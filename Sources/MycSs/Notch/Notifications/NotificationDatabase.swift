@@ -49,7 +49,7 @@ enum NotificationDatabase {
         let sql = """
         SELECT r.rec_id, a.identifier, r.data, r.delivered_date
         FROM record r LEFT JOIN app a ON r.app_id = a.app_id
-        WHERE r.rec_id > ? ORDER BY r.rec_id ASC LIMIT 20
+        WHERE r.rec_id > ? ORDER BY r.rec_id ASC LIMIT 500
         """
         var statement: OpaquePointer?
         defer { sqlite3_finalize(statement) }
@@ -81,6 +81,15 @@ enum NotificationDatabase {
             ))
         }
         return result
+    }
+
+    /// The records after `id`, on a connection of its own, so it can run off the main thread.
+    static func records(at path: String, after id: Int64) -> [NotchNotification] {
+        var db: OpaquePointer?
+        defer { sqlite3_close(db) }
+        guard sqlite3_open_v2(path, &db, SQLITE_OPEN_READONLY, nil) == SQLITE_OK, let db else { return [] }
+        sqlite3_busy_timeout(db, 200)
+        return records(in: db, after: id)
     }
 
     /// The apps that have notifications in the database, the most recent first.

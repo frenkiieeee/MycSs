@@ -1,3 +1,4 @@
+import ApplicationServices
 import Foundation
 
 /// How the notch reacts to the pointer and to dragged files (spec 013), and what
@@ -103,9 +104,14 @@ extension AppSettings {
         var hidesBanner: Bool { self == .notch }
     }
 
-    /// The rule of the apps that have none of their own.
+    /// The rule of the apps that have none of their own. Until the user chooses one, only
+    /// the notch when Accessibility allows closing the system's banner (spec 022), and
+    /// both otherwise, so nothing is seen twice and nothing is lost.
     var notchNotificationDefault: NotificationRule {
-        get { NotificationRule(rawValue: defaults.string(forKey: SettingKey.notchNotificationDefault) ?? "") ?? .both }
+        get {
+            NotificationRule(rawValue: defaults.string(forKey: SettingKey.notchNotificationDefault) ?? "")
+                ?? (AXIsProcessTrusted() ? .notch : .both)
+        }
         set { defaults.set(newValue.rawValue, forKey: SettingKey.notchNotificationDefault) }
     }
 
@@ -152,6 +158,54 @@ extension AppSettings {
     var notchEventAudio: Bool {
         get { defaults.object(forKey: SettingKey.notchEventAudio) as? Bool ?? true }
         set { defaults.set(newValue, forKey: SettingKey.notchEventAudio) }
+    }
+
+    /// The sound moving to another output (spec 022).
+    var notchEventOutput: Bool {
+        get { defaults.object(forKey: SettingKey.notchEventOutput) as? Bool ?? true }
+        set { defaults.set(newValue, forKey: SettingKey.notchEventOutput) }
+    }
+
+    /// The battery of the Mac running low (20 and 10 %) (spec 022).
+    var notchEventBattery: Bool {
+        get { defaults.object(forKey: SettingKey.notchEventBattery) as? Bool ?? true }
+        set { defaults.set(newValue, forKey: SettingKey.notchEventBattery) }
+    }
+
+    /// Headphones running low (spec 022).
+    var notchEventAccessoryBattery: Bool {
+        get { defaults.object(forKey: SettingKey.notchEventAccessoryBattery) as? Bool ?? true }
+        set { defaults.set(newValue, forKey: SettingKey.notchEventAccessoryBattery) }
+    }
+
+    /// Mice, keyboards and trackpads (spec 022).
+    var notchEventInput: Bool {
+        get { defaults.object(forKey: SettingKey.notchEventInput) as? Bool ?? true }
+        set { defaults.set(newValue, forKey: SettingKey.notchEventInput) }
+    }
+
+    /// External disks (spec 022).
+    var notchEventDrives: Bool {
+        get { defaults.object(forKey: SettingKey.notchEventDrives) as? Bool ?? true }
+        set { defaults.set(newValue, forKey: SettingKey.notchEventDrives) }
+    }
+
+    /// External screens (spec 022).
+    var notchEventDisplays: Bool {
+        get { defaults.object(forKey: SettingKey.notchEventDisplays) as? Bool ?? true }
+        set { defaults.set(newValue, forKey: SettingKey.notchEventDisplays) }
+    }
+
+    /// The internet going and coming back (spec 022).
+    var notchEventNetwork: Bool {
+        get { defaults.object(forKey: SettingKey.notchEventNetwork) as? Bool ?? true }
+        set { defaults.set(newValue, forKey: SettingKey.notchEventNetwork) }
+    }
+
+    /// An app using the microphone (off: calls are frequent) (spec 022).
+    var notchEventMicrophone: Bool {
+        get { defaults.object(forKey: SettingKey.notchEventMicrophone) as? Bool ?? false }
+        set { defaults.set(newValue, forKey: SettingKey.notchEventMicrophone) }
     }
 
     /// Whether the text of a notification is shown, or only that one arrived.

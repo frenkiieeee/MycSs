@@ -67,7 +67,8 @@ enum NotificationSelfTest {
             UserDefaults.standard.set(defaultRule, forKey: SettingKey.notchNotificationDefault)
         }
         UserDefaults.standard.removeObject(forKey: SettingKey.notchNotificationRules)
-        UserDefaults.standard.removeObject(forKey: SettingKey.notchNotificationDefault)
+        // Whatever this terminal is allowed to do, the test keeps the banner.
+        AppSettings.shared.notchNotificationDefault = .both
         try? await Task.sleep(nanoseconds: 3_200_000_000)
         let sent = Date()
         insert(id: 6, app: 1, title: "Marta", subtitle: "", body: "¿Comemos hoy?", age: 1)
@@ -104,6 +105,12 @@ enum NotificationSelfTest {
         model.appActivated("com.apple.mail")
         check("coming to the app of a notification takes it out", model.history.isEmpty)
         check("and the one on the notch goes too", model.current == nil)
+
+        // A burst of thirty, more than one read used to take.
+        received = []
+        for n in 0..<30 { insert(id: 100 + n, app: 2, title: "Ráfaga \(n)", subtitle: "", body: "x", age: 1) }
+        for _ in 0..<80 where received.count < 30 { try? await Task.sleep(nanoseconds: 25_000_000) }
+        check("a burst of 30 arrives whole and in order", received.map(\.id) == (100..<130).map(Int64.init))
 
         // Dismissed.
         model.dismiss()

@@ -19,10 +19,14 @@ import ApplicationServices
 final class SystemBannerCloser {
 
     /// Words the close action is called by, in the languages a Mac is likely to use.
-    nonisolated static let closeWords = ["close", "cerrar", "fermer", "schließen", "chiudi", "fechar", "sluiten", "閉じる", "关闭", "닫기", "закрыть"]
+    nonisolated static let closeWords = ["close", "cerrar", "fermer", "schließen", "clear", "borrar", "chiudi", "fechar", "sluiten", "閉じる", "关闭", "닫기", "закрыть"]
 
-    private var pending: [NotchNotification] = []
+    /// Each with the moment it stops being looked for.
+    private var pending: [(notification: NotchNotification, until: Date)] = []
     private var task: Task<Void, Never>?
+
+    /// How long the banner of each one is looked for.
+    private static let patience: TimeInterval = 3
 
     /// Starts looking for the banner of a notification.
     func close(matching notification: NotchNotification) {
@@ -30,20 +34,24 @@ final class SystemBannerCloser {
             Log.line("banner: cannot close the system's banner without Accessibility")
             return
         }
-        pending.append(notification)
+        pending.append((notification, Date().addingTimeInterval(Self.patience)))
         guard task == nil else { return }
         task = Task { [weak self] in
-            // Every 80 ms for up to 3 s after the last notification asked for it.
-            var lastFound = Date()
             while !Task.isCancelled, let self, !self.pending.isEmpty {
-                if self.sweep() { lastFound = Date() }
-                if Date().timeIntervalSince(lastFound) > 3 {
-                    for missed in self.pending {
-                        Log.line("banner: no banner found for \(missed.appName) (run --banner-probe to see the tree)")
-                    }
-                    self.pending.removeAll()
-                    break
+                // One closed: the others get their time again, since a stack shows them
+                // one after another.
+                if self.sweep() {
+                    let until = Date().addingTimeInterval(Self.patience)
+                    for index in self.pending.indices { self.pending[index].until = until }
                 }
+                let now = Date()
+                for missed in self.pending where missed.until < now {
+                    // What the Mac says itself may have no banner at all.
+                    if missed.notification.symbolName == nil {
+                        Log.line("banner: no banner found for \(missed.notification.appName) (run --banner-probe to see the tree)")
+                    }
+                }
+                self.pending.removeAll { $0.until < now }
                 try? await Task.sleep(nanoseconds: 80_000_000)
             }
             self?.task = nil
@@ -69,9 +77,9 @@ final class SystemBannerCloser {
         for window in windows {
             for banner in Self.banners(in: window, depth: 0) {
                 let text = Self.text(of: banner).lowercased()
-                guard let index = pending.firstIndex(where: { Self.matches($0, text: text) }) else { continue }
+                guard let index = pending.firstIndex(where: { Self.matches($0.notification, text: text) }) else { continue }
                 if Self.pressClose(banner) {
-                    Log.line("banner: closed the system's banner of \(pending[index].appName)")
+                    Log.line("banner: closed the system's banner of \(pending[index].notification.appName)")
                     pending.remove(at: index)
                     closedAny = true
                 }
@@ -80,14 +88,19 @@ final class SystemBannerCloser {
         return closedAny
     }
 
-    /// Whether a banner's text is this notification's: its title, or the start of its
-    /// body, appears in it.
+    /// Whether a banner's text is this notification's. One short fragment is not enough
+    /// ("ok" is inside many texts): two of its fields, or one and the app's name, or one
+    /// long enough to be its own.
     nonisolated static func matches(_ notification: NotchNotification, text: String) -> Bool {
-        let candidates = [notification.title, notification.body, notification.subtitle]
+        let fields = [notification.title, notification.body, notification.subtitle]
             .map { String($0.prefix(40)).lowercased().trimmingCharacters(in: .whitespacesAndNewlines) }
             .filter { $0.count >= 2 }
-        guard !candidates.isEmpty else { return false }
-        return candidates.contains { text.contains($0) }
+        let hits = fields.filter { text.contains($0) }
+        guard !hits.isEmpty else { return false }
+        if hits.count >= 2 || hits.contains(where: { $0.count >= 8 }) { return true }
+        if fields.count == 1, hits[0].count >= 4 { return true }
+        let app = notification.appName.lowercased()
+        return notification.symbolName == nil && app.count >= 3 && text.contains(app)
     }
 
     /// Whether an action name or its description says "close".
@@ -103,8 +116,10 @@ final class SystemBannerCloser {
         let subrole = string(element, kAXSubroleAttribute) ?? ""
         let identifier = string(element, kAXIdentifierAttribute) ?? ""
         if identifier.hasPrefix("widget-") { return [] }
-        if subrole.hasPrefix("AXNotificationCenter"), subrole != "AXNotificationCenterAlertStack" {
-            return [element]
+        if subrole.hasPrefix("AXNotificationCenter") {
+            // A collapsed stack of one app with its own close or clear action is closed
+            // whole; otherwise what is inside it is looked at.
+            if !subrole.hasSuffix("Stack") || closeAction(element) != nil { return [element] }
         }
         if closeAction(element) != nil, depth > 0 { return [element] }
         return children(element, kAXChildrenAttribute).flatMap { banners(in: $0, depth: depth + 1) }
