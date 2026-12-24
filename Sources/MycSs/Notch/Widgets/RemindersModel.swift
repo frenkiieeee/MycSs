@@ -142,9 +142,21 @@ final class RemindersModel {
         }
     }
 
-    /// Saves a new reminder in the list the Mac uses by default. Returns what went
-    /// wrong, or nil when it was saved.
-    func createReminder(title: String, due: Date, withTime: Bool) -> String? {
+    /// The lists reminders can be written to, and the Mac's default one.
+    var lists: [(id: String, title: String)] {
+        if isDemo { return [("inbox", "Recordatorios"), ("shop", "Compra")] }
+        guard access == .granted, let store else { return [] }
+        return store.calendars(for: .reminder).filter(\.allowsContentModifications).map { ($0.calendarIdentifier, $0.title) }
+    }
+
+    var defaultListID: String {
+        if isDemo { return "inbox" }
+        return store?.defaultCalendarForNewReminders()?.calendarIdentifier ?? ""
+    }
+
+    /// Saves a new reminder. `priority` is EventKit's: 0 none, 1 high, 5 medium, 9 low.
+    /// Returns what went wrong, or nil when it was saved.
+    func createReminder(title: String, due: Date, withTime: Bool, listID: String = "", priority: Int = 0) -> String? {
         if isDemo {
             items.append(ReminderItem(id: UUID().uuidString, title: title, due: due, color: .systemPurple))
             return nil
@@ -152,19 +164,23 @@ final class RemindersModel {
         guard access == .granted else { return "Falta el permiso de recordatorios" }
         let store = self.store ?? EKEventStore()
         self.store = store
-        guard let list = store.defaultCalendarForNewReminders() else { return "No hay una lista por defecto" }
+        guard let list = store.calendar(withIdentifier: listID) ?? store.defaultCalendarForNewReminders()
+        else { return "No hay una lista por defecto" }
         let reminder = EKReminder(eventStore: store)
         reminder.calendar = list
         reminder.title = title
+        reminder.priority = priority
         let parts: Set<Calendar.Component> = withTime ? [.year, .month, .day, .hour, .minute] : [.year, .month, .day]
         reminder.dueDateComponents = Calendar.current.dateComponents(parts, from: due)
+        // With an hour, it rings at that hour, as Reminders does.
+        if withTime { reminder.addAlarm(EKAlarm(absoluteDate: due)) }
         do {
             try store.save(reminder, commit: true)
         } catch {
-            Log.warn("reminders: could not save '\(title)': \(error.localizedDescription)")
+            Log.warn("reminders: could not save one: \(error.localizedDescription)")
             return error.localizedDescription
         }
-        Log.line("reminders: created '\(title)'")
+        Log.line("reminders: created one")
         refresh(force: true)
         return nil
     }

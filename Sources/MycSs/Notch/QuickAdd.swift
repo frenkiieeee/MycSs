@@ -2,7 +2,8 @@ import AppKit
 import Observation
 import SwiftUI
 
-/// What the user is typing in the window that creates an event or a reminder.
+/// What the user is writing in the window that creates or edits an event, or creates a
+/// reminder (spec 025).
 @MainActor
 @Observable
 final class QuickAddModel {
@@ -13,45 +14,116 @@ final class QuickAddModel {
     }
 
     var kind: Kind = .event
-    var title = ""
-    /// Only the day of this is used.
-    var day = Date()
-    /// Only the hour and the minutes of this are used.
-    var time = Date()
-    var allDay = false
+    /// What is typed. A day and an hour written in it fill the fields below.
+    var title = "" {
+        didSet { if title != oldValue { readTitle() } }
+    }
+    var draft = EventDraft(start: Date())
     /// For a reminder: with an hour, or only the day.
     var withTime = true
-    var minutes = 60
+    var listID = ""
+    var priority = 0
+    var showMore = false
+    /// The month the small calendar shows.
+    var month = Date()
+    /// The event being edited; nil when creating one.
+    private(set) var editing: AgendaEvent?
+    /// «Eliminar» was pressed once: the second press deletes.
+    var confirmingDelete = false
     /// What went wrong, shown in the window.
     var message: String?
 
-    /// The start, from the day and the hour.
-    var start: Date {
-        let calendar = Calendar.current
-        if kind == .event && allDay { return calendar.startOfDay(for: day) }
-        if kind == .reminder && !withTime { return calendar.startOfDay(for: day) }
-        let hm = calendar.dateComponents([.hour, .minute], from: time)
-        return calendar.date(bySettingHour: hm.hour ?? 9, minute: hm.minute ?? 0, second: 0, of: day) ?? day
+    private(set) var calendars: [AgendaModel.CalendarOption] = []
+    private(set) var lists: [(id: String, title: String)] = []
+
+    /// Once the user picks a day or an hour by hand, what is typed no longer moves it.
+    @ObservationIgnored private var pickedDay = false
+    @ObservationIgnored private var pickedTime = false
+    /// The title without the day and the hour it named.
+    @ObservationIgnored private var understood = ""
+    @ObservationIgnored private var defaultDay = Date()
+    @ObservationIgnored private var defaultHour = 9
+
+    var isEditing: Bool { editing != nil }
+    var start: Date { draft.start }
+
+    /// What was understood of the day and the hour, to show under the field.
+    var reading: String? {
+        guard !isEditing, understood != title.trimmingCharacters(in: .whitespacesAndNewlines) else { return nil }
+        let day = draft.start.formatted(.dateTime.weekday(.wide).day().month(.wide))
+        let hour = (kind == .event ? draft.allDay : !withTime) ? "" : ", " + draft.start.formatted(date: .omitted, time: .shortened)
+        return day + hour
     }
 
-    /// The hour that is suggested: the next one on the dot.
-    func reset(for day: Date) {
+    /// A fresh form for a day. The hour suggested is the next one on the dot.
+    func reset(for day: Date, agenda: AgendaModel, reminders: RemindersModel) {
         let calendar = Calendar.current
-        title = ""
-        message = nil
+        editing = nil
+        pickedDay = false
+        pickedTime = false
+        defaultDay = day
+        defaultHour = (calendar.component(.hour, from: Date()) + 1) % 24
+        draft = EventDraft(start: calendar.date(bySettingHour: defaultHour, minute: 0, second: 0, of: day) ?? day)
+        calendars = agenda.writableCalendars
+        draft.calendarID = agenda.defaultCalendarID
+        lists = reminders.lists
+        listID = reminders.defaultListID
         kind = .event
-        allDay = false
         withTime = true
-        minutes = 60
-        self.day = day
-        let now = Date()
-        let nextHour = calendar.date(byAdding: .hour, value: 1, to: now) ?? now
-        time = calendar.date(bySetting: .minute, value: 0, of: nextHour) ?? nextHour
+        priority = 0
+        showMore = false
+        confirmingDelete = false
+        message = nil
+        month = day
+        title = ""
+        understood = ""
+    }
+
+    /// The form with what an event has.
+    func edit(_ event: AgendaEvent, agenda: AgendaModel, reminders: RemindersModel) {
+        reset(for: event.start, agenda: agenda, reminders: reminders)
+        editing = event
+        draft = agenda.draft(for: event)
+        title = event.title
+        showMore = !draft.location.isEmpty || !draft.notes.isEmpty || !draft.link.isEmpty
+            || draft.alert != .none || draft.repetition != .none
+    }
+
+    private func readTitle() {
+        guard !isEditing else {
+            understood = title
+            return
+        }
+        let calendar = Calendar.current
+        let result = QuickTextParser.parse(title)
+        understood = result.title
+        if !pickedDay {
+            draft.move(toDay: result.day ?? defaultDay)
+            month = draft.start
+        }
+        if !pickedTime {
+            let day = calendar.startOfDay(for: draft.start)
+            draft.move(to: calendar.date(bySettingHour: result.hour ?? defaultHour, minute: result.hour == nil ? 0 : result.minute,
+                                         second: 0, of: day) ?? draft.start)
+        }
+    }
+
+    func pick(day: Date) {
+        pickedDay = true
+        draft.move(toDay: day)
+        month = day
+    }
+
+    func pick(start: Date) {
+        pickedTime = true
+        draft.move(to: start)
     }
 
     /// Saves what was typed. Returns whether it worked; if not, `message` says why.
     func save(agenda: AgendaModel, reminders: RemindersModel) -> Bool {
-        let name = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        let typed = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        // The day and the hour that were understood are not part of the name.
+        let name = isEditing || understood.isEmpty ? typed : understood
         guard !name.isEmpty else {
             message = "Escribe un título"
             return false
@@ -59,24 +131,45 @@ final class QuickAddModel {
         let problem: String?
         switch kind {
         case .event:
-            problem = agenda.createEvent(
-                title: name, start: start, end: start.addingTimeInterval(Double(minutes) * 60), allDay: allDay
-            )
+            var event = draft
+            event.title = name
+            if event.allDay {
+                let day = Calendar.current.startOfDay(for: event.start)
+                let last = max(Calendar.current.startOfDay(for: event.end), day)
+                event.move(to: day)
+                event.setEnd(last)
+            }
+            problem = agenda.save(event, editing: editing)
             if problem != nil, agenda.access != .granted { agenda.requestAccess() }
         case .reminder:
-            problem = reminders.createReminder(title: name, due: start, withTime: withTime)
+            let due = withTime ? draft.start : Calendar.current.startOfDay(for: draft.start)
+            problem = reminders.createReminder(title: name, due: due, withTime: withTime, listID: listID, priority: priority)
             if problem != nil, reminders.access != .granted { reminders.requestAccess() }
         }
         message = problem
         return problem == nil
     }
+
+    /// The first press asks, the second deletes. Returns whether it was deleted.
+    func delete(agenda: AgendaModel) -> Bool {
+        guard let editing else { return false }
+        guard confirmingDelete else {
+            confirmingDelete = true
+            return false
+        }
+        message = agenda.delete(editing)
+        return message == nil
+    }
 }
 
-/// The small window under the notch where an event or a reminder is written.
+/// The window under the notch where an event or a reminder is written.
 ///
 /// It is a window of its own because the notch is never the key window (so it
 /// cannot take the focus from what the user is doing), and a text field needs one.
 /// It can take the keyboard without making MycSs the active app.
+///
+/// It closes with Esc, with «Cancelar» or with a click outside it: not when it merely
+/// loses the focus, which a menu of its own does.
 @MainActor
 final class QuickAddController {
 
@@ -84,26 +177,42 @@ final class QuickAddController {
     let model = QuickAddModel()
     private var panel: QuickAddPanel?
     private var services: NotchServices?
+    private var monitors: [Any] = []
 
     var isShown: Bool { panel?.isVisible ?? false }
 
     func present(day: Date, services: NotchServices) {
+        model.reset(for: day, agenda: services.agenda, reminders: services.reminders)
+        show(services)
+        Log.line("quick add: shown for \(day.formatted(date: .abbreviated, time: .omitted))")
+    }
+
+    /// Opens an event of the widget to change or delete it.
+    func present(editing event: AgendaEvent, services: NotchServices) {
+        model.edit(event, agenda: services.agenda, reminders: services.reminders)
+        show(services)
+        Log.line("quick add: editing an event")
+    }
+
+    private func show(_ services: NotchServices) {
         self.services = services
-        model.reset(for: day)
-        if panel == nil {
-            let panel = QuickAddPanel()
-            panel.onCancel = { [weak self] in self?.close() }
-            panel.contentView = NSHostingView(rootView: QuickAddView(
-                model: model,
-                save: { [weak self] in self?.save() },
-                cancel: { [weak self] in self?.close() }
-            ))
-            self.panel = panel
-        }
-        guard let panel else { return }
+        // A fresh view each time, so it comes in again and its height is measured again.
+        panel?.orderOut(nil)
+        let panel = self.panel ?? QuickAddPanel()
+        self.panel = panel
+        panel.onCancel = { [weak self] in self?.close() }
+        let view = QuickAddView(
+            model: model, agenda: services.agenda,
+            save: { [weak self] in self?.save() },
+            cancel: { [weak self] in self?.close() },
+            delete: { [weak self] in self?.delete() },
+            resized: { [weak self] height in self?.resize(to: height) }
+        )
+        panel.contentView = NSHostingView(rootView: view)
+        resize(to: panel.contentView?.fittingSize.height ?? 420)
         position(panel)
         panel.makeKeyAndOrderFront(nil)
-        Log.line("quick add: shown for \(day.formatted(date: .abbreviated, time: .omitted))")
+        watchClicksOutside()
     }
 
     func save() {
@@ -114,8 +223,45 @@ final class QuickAddController {
         }
     }
 
+    func delete() {
+        guard let services else { return }
+        if model.delete(agenda: services.agenda) { close() }
+    }
+
     func close() {
         panel?.orderOut(nil)
+        monitors.forEach { NSEvent.removeMonitor($0) }
+        monitors = []
+    }
+
+    private func watchClicksOutside() {
+        monitors.forEach { NSEvent.removeMonitor($0) }
+        monitors = []
+        let down: NSEvent.EventTypeMask = [.leftMouseDown, .rightMouseDown]
+        // In other apps.
+        if let global = NSEvent.addGlobalMonitorForEvents(matching: down, handler: { [weak self] _ in
+            MainActor.assumeIsolated { self?.close() }
+        }) { monitors.append(global) }
+        // In MycSs's own windows: the notch and the settings, never the menus of this one.
+        if let local = NSEvent.addLocalMonitorForEvents(matching: down, handler: { [weak self] event in
+            MainActor.assumeIsolated {
+                if let self, let window = event.window, window !== self.panel,
+                   window is NotchPanel || window.styleMask.contains(.titled) {
+                    self.close()
+                }
+            }
+            return event
+        }) { monitors.append(local) }
+    }
+
+    /// Grows and shrinks downwards: the top stays where it is.
+    private func resize(to height: CGFloat) {
+        guard let panel, height > 50, abs(panel.frame.height - height) > 0.5 else { return }
+        var frame = panel.frame
+        frame.origin.y = frame.maxY - height
+        frame.size.height = height
+        if let screen = panel.screen { frame.origin.y = max(frame.origin.y, screen.frame.minY + 8) }
+        panel.setFrame(frame, display: true)
     }
 
     /// Centred under the open notch, on the screen that has it.
@@ -141,7 +287,7 @@ final class QuickAddPanel: NSPanel {
 
     init() {
         super.init(
-            contentRect: NSRect(x: 0, y: 0, width: 330, height: 232),
+            contentRect: NSRect(x: 0, y: 0, width: QuickAddView.width, height: 420),
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
             defer: false
@@ -158,89 +304,4 @@ final class QuickAddPanel: NSPanel {
 
     /// Esc.
     override func cancelOperation(_ sender: Any?) { onCancel?() }
-
-    /// A click on another window closes it, like a popover.
-    override func resignKey() {
-        super.resignKey()
-        onCancel?()
-    }
-}
-
-struct QuickAddView: View {
-
-    @Bindable var model: QuickAddModel
-    let save: () -> Void
-    let cancel: () -> Void
-    @FocusState private var focused: Bool
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Picker("Tipo", selection: $model.kind) {
-                ForEach(QuickAddModel.Kind.allCases, id: \.self) { Text($0.title).tag($0) }
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-
-            TextField(model.kind == .event ? "Título del evento" : "Título del recordatorio", text: $model.title)
-                .textFieldStyle(.roundedBorder)
-                .focused($focused)
-                .onSubmit(save)
-
-            HStack(spacing: 8) {
-                DatePicker("Día", selection: $model.day, displayedComponents: .date)
-                    .labelsHidden()
-                if showsTime {
-                    DatePicker("Hora", selection: $model.time, displayedComponents: .hourAndMinute)
-                        .labelsHidden()
-                }
-                Spacer(minLength: 0)
-            }
-
-            HStack(spacing: 12) {
-                switch model.kind {
-                case .event:
-                    Toggle("Todo el día", isOn: $model.allDay)
-                    if !model.allDay {
-                        Picker("Dura", selection: $model.minutes) {
-                            Text("30 min").tag(30)
-                            Text("1 h").tag(60)
-                            Text("2 h").tag(120)
-                            Text("3 h").tag(180)
-                        }
-                        .labelsHidden()
-                        .fixedSize()
-                    }
-                case .reminder:
-                    Toggle("Con hora", isOn: $model.withTime)
-                }
-                Spacer(minLength: 0)
-            }
-            .toggleStyle(.checkbox)
-            .font(.system(size: 12))
-
-            if let message = model.message {
-                Text(message)
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(.red)
-            }
-
-            HStack {
-                Spacer()
-                Button("Cancelar", action: cancel)
-                    .keyboardShortcut(.cancelAction)
-                Button("Crear", action: save)
-                    .keyboardShortcut(.defaultAction)
-            }
-        }
-        .controlSize(.small)
-        .padding(14)
-        .frame(width: 330, height: 232, alignment: .top)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .environment(\.colorScheme, .dark)
-        .onAppear { focused = true }
-    }
-
-    private var showsTime: Bool {
-        model.kind == .event ? !model.allDay : model.withTime
-    }
 }

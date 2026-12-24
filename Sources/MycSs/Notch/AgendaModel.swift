@@ -168,47 +168,188 @@ final class AgendaModel {
         events = store.events(matching: predicate)
             .sorted { ($0.startDate, $0.isAllDay ? 0 : 1) < ($1.startDate, $1.isAllDay ? 0 : 1) }
             .prefix(400)
-            .map { event in
-                AgendaEvent(
-                    id: event.eventIdentifier ?? UUID().uuidString,
-                    title: event.title ?? "Sin título",
-                    start: event.startDate,
-                    end: event.endDate,
-                    isAllDay: event.isAllDay,
-                    color: event.calendar.cgColor.flatMap { NSColor(cgColor: $0) } ?? .systemBlue,
-                    calendar: event.calendar.title
-                )
-            }
+            .map(Self.agendaEvent)
     }
 
-    /// Saves a new event in the calendar the Mac uses by default. Returns what went
-    /// wrong, or nil when it was saved.
-    func createEvent(title: String, start: Date, end: Date, allDay: Bool) -> String? {
+    // MARK: - Writing (spec 025)
+
+    /// A calendar events can be written to.
+    struct CalendarOption: Identifiable, Equatable {
+        let id: String
+        let title: String
+        let color: NSColor
+    }
+
+    private func readyStore() -> EKEventStore {
+        let store = self.store ?? EKEventStore()
+        self.store = store
+        return store
+    }
+
+    var writableCalendars: [CalendarOption] {
         if isDemo {
+            return [CalendarOption(id: "work", title: "Trabajo", color: .systemOrange),
+                    CalendarOption(id: "home", title: "Personal", color: .systemTeal)]
+        }
+        guard access == .granted else { return [] }
+        return readyStore().calendars(for: .event)
+            .filter(\.allowsContentModifications)
+            .map { CalendarOption(id: $0.calendarIdentifier, title: $0.title, color: NSColor(cgColor: $0.cgColor) ?? .systemBlue) }
+            .sorted { $0.title < $1.title }
+    }
+
+    var defaultCalendarID: String {
+        if isDemo { return "work" }
+        guard access == .granted else { return "" }
+        return readyStore().defaultCalendarForNewEvents?.calendarIdentifier ?? ""
+    }
+
+    /// The events that touch a day, also outside the range the widget reads.
+    func events(on day: Date) -> [AgendaEvent] {
+        let calendar = Calendar.current
+        let start = calendar.startOfDay(for: day)
+        guard let end = calendar.date(byAdding: .day, value: 1, to: start) else { return [] }
+        return events(from: start, to: end)
+    }
+
+    func events(from start: Date, to end: Date) -> [AgendaEvent] {
+        if isDemo { return events.filter { $0.start < end && $0.end > start } }
+        guard access == .granted else { return [] }
+        let store = readyStore()
+        let predicate = store.predicateForEvents(withStart: start, end: end, calendars: nil)
+        return store.events(matching: predicate).map(Self.agendaEvent)
+    }
+
+    private static func agendaEvent(_ event: EKEvent) -> AgendaEvent {
+        AgendaEvent(
+            id: event.eventIdentifier ?? UUID().uuidString,
+            title: event.title ?? "Sin título",
+            start: event.startDate,
+            end: event.endDate,
+            isAllDay: event.isAllDay,
+            color: event.calendar.cgColor.flatMap { NSColor(cgColor: $0) } ?? .systemBlue,
+            calendar: event.calendar.title
+        )
+    }
+
+    /// The very repetition that was pressed: a repeating event shares its identifier.
+    private func find(_ event: AgendaEvent, in store: EKEventStore) -> EKEvent? {
+        let predicate = store.predicateForEvents(
+            withStart: event.start.addingTimeInterval(-60), end: max(event.end, event.start.addingTimeInterval(60)), calendars: nil)
+        return store.events(matching: predicate).first { $0.eventIdentifier == event.id && $0.startDate == event.start }
+            ?? store.event(withIdentifier: event.id)
+    }
+
+    /// What an event has now, to edit it.
+    func draft(for event: AgendaEvent) -> EventDraft {
+        var draft = EventDraft(start: event.start, end: event.end)
+        draft.title = event.title
+        draft.allDay = event.isAllDay
+        if isDemo {
+            draft.calendarID = writableCalendars.first { $0.title == event.calendar }?.id ?? defaultCalendarID
+            return draft
+        }
+        guard access == .granted, let found = find(event, in: readyStore()) else { return draft }
+        draft.calendarID = found.calendar.calendarIdentifier
+        draft.location = found.location ?? ""
+        draft.notes = found.notes ?? ""
+        draft.link = found.url?.absoluteString ?? ""
+        if let alarm = found.alarms?.first {
+            draft.alert = EventDraft.Alert(rawValue: Int(-alarm.relativeOffset / 60)) ?? .none
+        }
+        if let rule = found.recurrenceRules?.first {
+            switch (rule.frequency, rule.interval) {
+            case (.daily, 1): draft.repetition = .daily
+            case (.weekly, 1): draft.repetition = .weekly
+            case (.weekly, 2): draft.repetition = .biweekly
+            case (.monthly, 1): draft.repetition = .monthly
+            case (.yearly, 1): draft.repetition = .yearly
+            default: break
+            }
+        }
+        return draft
+    }
+
+    private static func rule(_ repetition: EventDraft.Repetition) -> EKRecurrenceRule? {
+        let parts: (EKRecurrenceFrequency, Int)?
+        switch repetition {
+        case .none: parts = nil
+        case .daily: parts = (.daily, 1)
+        case .weekly: parts = (.weekly, 1)
+        case .biweekly: parts = (.weekly, 2)
+        case .monthly: parts = (.monthly, 1)
+        case .yearly: parts = (.yearly, 1)
+        }
+        return parts.map { EKRecurrenceRule(recurrenceWith: $0.0, interval: $0.1, end: nil) }
+    }
+
+    /// Saves a new event, or the changes to `editing`. Returns what went wrong, or nil.
+    func save(_ draft: EventDraft, editing: AgendaEvent? = nil) -> String? {
+        if isDemo {
+            let calendar = writableCalendars.first { $0.id == draft.calendarID }
+            if let editing { events.removeAll { $0.id == editing.id } }
             events.append(AgendaEvent(
-                id: UUID().uuidString, title: title, start: start, end: end,
-                isAllDay: allDay, color: .systemPurple, calendar: "Demo"
+                id: editing?.id ?? UUID().uuidString, title: draft.title, start: draft.start, end: draft.end,
+                isAllDay: draft.allDay, color: calendar?.color ?? .systemPurple, calendar: calendar?.title ?? "Demo"
             ))
             events.sort { $0.start < $1.start }
             return nil
         }
         guard access == .granted else { return "Falta el permiso del calendario" }
-        let store = self.store ?? EKEventStore()
-        self.store = store
-        guard let calendar = store.defaultCalendarForNewEvents else { return "No hay un calendario por defecto" }
-        let event = EKEvent(eventStore: store)
+        let store = readyStore()
+        let event: EKEvent
+        if let editing {
+            guard let found = find(editing, in: store) else { return "El evento ya no está" }
+            event = found
+        } else {
+            event = EKEvent(eventStore: store)
+        }
+        guard let calendar = store.calendar(withIdentifier: draft.calendarID) ?? store.defaultCalendarForNewEvents
+        else { return "No hay un calendario por defecto" }
+        // What the form does not offer is left as it was: the rule and the alarms are only
+        // written when they changed.
+        let before = editing.map { self.draft(for: $0) }
         event.calendar = calendar
-        event.title = title
-        event.isAllDay = allDay
-        event.startDate = start
-        event.endDate = allDay ? start : max(end, start.addingTimeInterval(60))
+        event.title = draft.title
+        event.isAllDay = draft.allDay
+        event.startDate = draft.start
+        event.endDate = draft.allDay ? max(draft.start, draft.end) : max(draft.end, draft.start.addingTimeInterval(60))
+        event.location = draft.location.isEmpty ? nil : draft.location
+        event.notes = draft.notes.isEmpty ? nil : draft.notes
+        event.url = draft.link.isEmpty ? nil : URL(string: draft.link.contains("://") ? draft.link : "https://" + draft.link)
+        if before?.alert != draft.alert {
+            event.alarms = draft.alert == .none ? nil : [EKAlarm(relativeOffset: -Double(draft.alert.rawValue) * 60)]
+        }
+        if before?.repetition != draft.repetition {
+            event.recurrenceRules = Self.rule(draft.repetition).map { [$0] }
+        }
         do {
             try store.save(event, span: .thisEvent, commit: true)
         } catch {
-            Log.warn("calendar: could not save '\(title)': \(error.localizedDescription)")
+            Log.warn("calendar: could not save an event: \(error.localizedDescription)")
             return error.localizedDescription
         }
-        Log.line("calendar: created '\(title)'")
+        Log.line("calendar: \(editing == nil ? "created" : "changed") an event")
+        refresh(force: true)
+        return nil
+    }
+
+    /// Deletes an event (only that repetition). Returns what went wrong, or nil.
+    func delete(_ event: AgendaEvent) -> String? {
+        if isDemo {
+            events.removeAll { $0.id == event.id }
+            return nil
+        }
+        guard access == .granted else { return "Falta el permiso del calendario" }
+        let store = readyStore()
+        guard let found = find(event, in: store) else { return "El evento ya no está" }
+        do {
+            try store.remove(found, span: .thisEvent, commit: true)
+        } catch {
+            Log.warn("calendar: could not delete an event: \(error.localizedDescription)")
+            return error.localizedDescription
+        }
+        Log.line("calendar: deleted an event")
         refresh(force: true)
         return nil
     }

@@ -18,7 +18,7 @@ struct WidgetBlock: View {
 
             Group {
                 switch current {
-                case .calendar: CalendarWidget(agenda: services.agenda)
+                case .calendar: CalendarWidget(agenda: services.agenda, services: services)
                 case .reminders: RemindersWidget(reminders: services.reminders)
                 case .timer: TimerWidget(timer: services.timer)
                 case .system: SystemWidget(system: services.system)
@@ -216,6 +216,7 @@ private struct EmptyNote: View {
 private struct CalendarWidget: View {
 
     @Bindable var agenda: AgendaModel
+    let services: NotchServices
     /// The scroll travelled and not yet turned into a day. A class, because
     /// `@State` is not available in this build.
     private let scroll = ScrollAccumulator()
@@ -262,8 +263,17 @@ private struct CalendarWidget: View {
                     EmptyNote(text: "Sin eventos")
                 } else {
                     VStack(alignment: .leading, spacing: 4) {
-                        ForEach(list.prefix(AgendaModel.visibleCount)) { event in
-                            EventRow(event: event)
+                        ForEach(Array(list.prefix(AgendaModel.visibleCount).enumerated()), id: \.element.id) { index, event in
+                            // A press opens it, to change or delete it (spec 025).
+                            Button {
+                                NotchHaptics.tick()
+                                QuickAddController.shared.present(editing: event, services: services)
+                            } label: {
+                                EventRow(event: event)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(NotchPress(scale: 0.97))
+                            .probe("event.\(index)")
                         }
                     }
                     .padding(.top, 1)
