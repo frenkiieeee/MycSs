@@ -19,7 +19,7 @@ struct ClosedNotch: View {
 
     var body: some View {
         let _ = revision
-        let accent = NotchPalette.accent(model)
+        let accent = NotchPalette.accent(model, geometry.settings)
 
         VStack(spacing: 0) {
             HStack(spacing: 0) {
@@ -35,14 +35,14 @@ struct ClosedNotch: View {
 
             // Under the cut-out: the title, in the style that drops down, or a
             // notification's text.
-            if layout.kind == .peek, AppSettings.shared.notchPeekStyle == .drop {
+            if layout.kind == .peek, geometry.settings.notchPeekStyle == .drop {
                 VStack(spacing: 0) {
                     Text(model.track.title)
-                        .font(.system(size: 12.5, weight: .semibold))
+                        .font(.system(size: 12.5 * textSize, weight: .semibold))
                         .foregroundStyle(.white)
                         .lineLimit(1)
-                    Text(model.track.artist)
-                        .font(.system(size: 11))
+                    Text(subtitle)
+                        .font(.system(size: 11 * textSize))
                         .foregroundStyle(.white.opacity(0.6))
                         .lineLimit(1)
                 }
@@ -57,19 +57,54 @@ struct ClosedNotch: View {
             }
             if layout.kind == .notification, let notification = notch.notification {
                 VStack(spacing: 1) {
-                    Text(notification.shownHeadline)
-                        .font(.system(size: 12.5, weight: .semibold))
+                    Text(notification.headline(count: notch.notificationCount))
+                        .font(.system(size: 12.5 * textSize, weight: .semibold))
                         .foregroundStyle(.white)
                         .lineLimit(1)
                     Text(notification.shownDetail)
-                        .font(.system(size: 11))
+                        .font(.system(size: 11 * textSize))
                         .foregroundStyle(.white.opacity(0.6))
                         .lineLimit(1)
                 }
                 .padding(.horizontal, 18)
                 .frame(height: NotchGeometry.notificationRow, alignment: .top)
+                // The next in line comes in as a new thing, not as a change of text.
+                .id(notification.bundleID + (notification.kind ?? ""))
                 .transition(.blurReplace.combined(with: .opacity))
             }
+        }
+    }
+
+    /// The artist, or, just after changing player, the player now followed.
+    private var subtitle: String {
+        if let from = notch.switchedFrom, from != model.track.source, model.track.source != .none {
+            return PlayerSwitch.name(of: model.track)
+        }
+        return model.track.artist
+    }
+
+    private var textSize: CGFloat { CGFloat(geometry.settings.notchTextSize) }
+
+    /// What the user put on a side of the closed notch (spec 024).
+    @ViewBuilder
+    private func side(_ content: AppSettings.NotchSideContent, accent: Color) -> some View {
+        switch content {
+        case .cover:
+            cover
+        case .visualizer:
+            Visualiser(active: model.isPlayingNow, tint: accent)
+                .frame(width: 20 * NotchGeometry.closedText, height: 16 * NotchGeometry.closedText)
+                .transition(.blurReplace)
+        case .title:
+            MarqueeText(
+                text: model.track.title, size: 11 * NotchGeometry.closedText * textSize,
+                width: max(24, NotchGeometry.wing - NotchGeometry.sidePadding))
+                .transition(.blurReplace)
+        case .remaining, .clock, .battery:
+            SideValue(kind: content, model: model, size: 11.5 * NotchGeometry.closedText * textSize)
+                .transition(.blurReplace)
+        case .nothing:
+            EmptyView()
         }
     }
 
@@ -88,16 +123,16 @@ struct ClosedNotch: View {
                 NotificationIcon(notification: notification, size: 24 * NotchGeometry.closedText)
                     .transition(.scale(scale: 0.5).combined(with: .opacity))
             }
-        case .peek where AppSettings.shared.notchPeekStyle == .sides:
+        case .peek where geometry.settings.notchPeekStyle == .sides:
             // The title beside the cut-out.
-            let boost = NotchGeometry.peekBoost
+            let boost = geometry.peekBoost
             HStack(spacing: 8) {
                 cover(boost: boost)
-                MarqueeText(text: model.track.title, size: 12.5 * NotchGeometry.closedText * boost, width: max(30, NotchGeometry.peekSide + NotchGeometry.wing - (30 * boost + 30) * NotchGeometry.closedText))
+                MarqueeText(text: model.track.title, size: 12.5 * NotchGeometry.closedText * boost * textSize, width: max(30, geometry.peekSide + NotchGeometry.wing - (30 * boost + 30) * NotchGeometry.closedText))
             }
             .transition(.blurReplace)
         case .wings, .peek:
-            cover
+            side(geometry.settings.notchLeadingContent, accent: NotchPalette.accent(model, geometry.settings))
         case .timer:
             // The time is in the row below; the sides keep the music.
             if notch.isListening, model.track.hasTrack, AppSettings.shared.notchWings { cover }
@@ -113,6 +148,14 @@ struct ClosedNotch: View {
             .matchedGeometryEffect(id: "cover", in: space)
             .scaleEffect(model.isPlayingNow ? 1 : 0.86)
             .animation(.spring(response: 0.4, dampingFraction: 0.7), value: model.isPlayingNow)
+            .rotation3DEffect(.degrees(notch.coverTurns * 360), axis: (x: 0, y: 1, z: 0))
+            .playerSwitch(notch: notch, model: model, id: "closedCoverSwitch")
+            .onHover { inside in
+                notch.overSwitch(inside && PlayerSwitch.isPossible(model))
+            }
+            .overlay(alignment: .bottom) { PlayerDots(model: model, size: 2.5).offset(y: 4) }
+            .modifier(MusicEntrance(kind: geometry.settings.notchMusicEntrance, progress: notch.musicEntrance,
+                                    tint: NotchPalette.accent(model, geometry.settings)))
             .transition(.scale(scale: 0.4).combined(with: .opacity))
     }
 
@@ -142,6 +185,14 @@ struct ClosedNotch: View {
                             .foregroundStyle(.white.opacity(0.5))
                             .lineLimit(1)
                     }
+                    if notch.notificationsWaiting > 0 {
+                        Text("+\(notch.notificationsWaiting)")
+                            .font(.system(size: 9.5, weight: .bold, design: .rounded).monospacedDigit())
+                            .foregroundStyle(.white.opacity(0.7))
+                            .lineLimit(1)
+                            .fixedSize()
+                            .contentTransition(.numericText(value: Double(notch.notificationsWaiting)))
+                    }
                     if notch.notificationCount > 1 {
                         // Several in a row from the same app.
                         Text("\(notch.notificationCount)")
@@ -157,21 +208,19 @@ struct ClosedNotch: View {
                 .animation(NotchMotion.swap, value: notch.notificationCount)
                 .transition(.blurReplace)
             }
-        case .peek where AppSettings.shared.notchPeekStyle == .sides:
-            let boost = NotchGeometry.peekBoost
+        case .peek where geometry.settings.notchPeekStyle == .sides:
+            let boost = geometry.peekBoost
             HStack(spacing: 8) {
                 MarqueeText(
-                    text: model.track.artist, size: 11 * boost, weight: .regular,
-                    color: .white.opacity(0.6), width: max(24, NotchGeometry.peekSide + NotchGeometry.wing - (26 * boost + 30) * NotchGeometry.closedText)
+                    text: subtitle, size: 11 * boost * textSize, weight: .regular,
+                    color: .white.opacity(0.6), width: max(24, geometry.peekSide + NotchGeometry.wing - (26 * boost + 30) * NotchGeometry.closedText)
                 )
                 Visualiser(active: model.isPlayingNow, tint: accent)
                     .frame(width: 14 * NotchGeometry.closedText * boost, height: 16 * NotchGeometry.closedText * boost)
             }
             .transition(.blurReplace)
         case .wings, .peek:
-            Visualiser(active: model.isPlayingNow, tint: accent)
-                .frame(width: 20 * NotchGeometry.closedText, height: 16 * NotchGeometry.closedText)
-                .transition(.blurReplace)
+            side(geometry.settings.notchTrailingContent, accent: accent)
         case .timer:
             if notch.isListening, model.track.hasTrack, AppSettings.shared.notchWings {
                 Visualiser(active: model.isPlayingNow, tint: accent)
@@ -232,5 +281,37 @@ struct TimerRow: View {
         }
         .padding(.horizontal, 12)
         .padding(.top, 2)
+    }
+}
+
+/// A short value on a side of the closed notch: the time left of the song, the clock or
+/// the battery. A view of its own, so only it is drawn again when the value changes.
+private struct SideValue: View {
+    let kind: AppSettings.NotchSideContent
+    @Bindable var model: LyricsViewModel
+    let size: CGFloat
+
+    var body: some View {
+        switch kind {
+        case .remaining:
+            let left = max(Int((model.track.durationSec - model.position).rounded()), 0)
+            text(String(format: "-%d:%02d", left / 60, left % 60))
+        case .clock:
+            TimelineView(.periodic(from: .now, by: 5)) { timeline in
+                text(timeline.date.formatted(date: .omitted, time: .shortened))
+            }
+        default:
+            TimelineView(.periodic(from: .now, by: 30)) { _ in
+                text(PowerWatcher.read().map { "\($0.percent) %" } ?? "")
+            }
+        }
+    }
+
+    private func text(_ value: String) -> some View {
+        Text(value)
+            .font(.system(size: size, weight: .semibold, design: .rounded).monospacedDigit())
+            .foregroundStyle(.white.opacity(0.85))
+            .lineLimit(1)
+            .fixedSize()
     }
 }

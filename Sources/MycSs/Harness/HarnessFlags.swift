@@ -13,7 +13,7 @@ extension AppDelegate {
            let preset = StylePreset(rawValue: String(option.dropFirst(8))) {
             preset.apply(to: AppSettings.shared)
         }
-        // `--notch-look=sober|showy|quick|glass|island` does the same for the notch.
+        // `--notch-look=sober|showy|quick|glass|island|neon|retro|aurora` does the same for the notch.
         if let option = CommandLine.arguments.first(where: { $0.hasPrefix("--notch-look=") }),
            let look = NotchLook(rawValue: String(option.dropFirst(13))) {
             look.apply(to: AppSettings.shared)
@@ -87,6 +87,13 @@ extension AppDelegate {
             let prefix = CommandLine.arguments[index + 1]
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
                 self?.notchController.runSelfTest(prefix: prefix) { exit(0) }
+            }
+        }
+
+        // `--notch-cpu` (with `--demo`) measures what the closed notch costs while music plays.
+        if CommandLine.arguments.contains("--notch-cpu"), DemoFlags.isDemo {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+                self?.notchController.measureCPU { exit(0) }
             }
         }
 

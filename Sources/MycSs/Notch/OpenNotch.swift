@@ -73,11 +73,16 @@ struct Header: View {
                 } label: {
                     HStack(spacing: 7) {
                         NotificationIcon(notification: notification, size: 18)
-                        Text(notification.shownHeadline)
+                        Text(notification.headline(count: notch.notificationCount))
                             .font(.system(size: 11.5, weight: .semibold))
                             .foregroundStyle(.white)
                             .lineLimit(1)
                             .frame(maxWidth: 150, alignment: .leading)
+                        if notch.notificationsWaiting > 0 {
+                            Text("+\(notch.notificationsWaiting)")
+                                .font(.system(size: 10, weight: .bold, design: .rounded).monospacedDigit())
+                                .foregroundStyle(.white.opacity(0.6))
+                        }
                     }
                     .padding(.horizontal, 10)
                     .frame(height: 26)
@@ -152,7 +157,7 @@ struct HomePage: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: HomeLayout.gap) {
-            MusicBlock(model: model, space: space)
+            MusicBlock(notch: notch, model: model, space: space)
                 .frame(width: HomeLayout.musicWidth, alignment: .topLeading)
             if AppSettings.shared.notchCalendar {
                 WidgetBlock(notch: notch, services: services)
@@ -165,17 +170,24 @@ struct HomePage: View {
 
 struct MusicBlock: View {
 
+    @Bindable var notch: NotchModel
     @Bindable var model: LyricsViewModel
     let space: Namespace.ID
+
+    @Environment(\.notchSettings) private var settings
 
     var body: some View {
         if model.track.hasTrack {
             HStack(alignment: .top, spacing: 14) {
                 CoverThumb(model: model, size: 116, radius: 16)
                     .matchedGeometryEffect(id: "cover", in: space)
-                    .shadow(color: NotchPalette.accent(model).opacity(0.4), radius: 16)
+                    .rotation3DEffect(.degrees(notch.coverTurns * 360), axis: (x: 0, y: 1, z: 0))
+                    .shadow(color: NotchPalette.accent(model, settings).opacity(0.4), radius: 16)
+                    .playerSwitch(notch: notch, model: model, id: "coverSwitch")
+                    .overlay(alignment: .bottom) { PlayerDots(model: model).offset(y: 10) }
+                    .overlay(alignment: .top) { PlayerName(notch: notch, model: model).padding(.top, 6) }
                     .overlay(alignment: .bottomTrailing) {
-                        PlayerBadge(model: model)
+                        PlayerBadge(notch: notch, model: model)
                             .offset(x: 6, y: 6)
                     }
                     // Steps back when paused, like the cover in the lyrics.
@@ -231,31 +243,17 @@ struct MusicBlock: View {
 /// button that moves to the next one (spec 014).
 struct PlayerBadge: View {
 
+    @Bindable var notch: NotchModel
     @Bindable var model: LyricsViewModel
 
-    private var icon: NSImage? {
-        let bundle: String
-        switch model.track.source {
-        case .spotify: bundle = "com.spotify.client"
-        case .appleMusic: bundle = "com.apple.Music"
-        case .browser: bundle = model.track.appBundleID
-        case .none: return nil
-        }
-        guard !bundle.isEmpty,
-              let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundle) else { return nil }
-        return NSWorkspace.shared.icon(forFile: url.path)
-    }
+    private var icon: NSImage? { PlayerSwitch.icon(of: model.track) }
 
-    private var canSwitch: Bool {
-        model.availableSources.contains { $0 != model.track.source }
-    }
+    private var canSwitch: Bool { PlayerSwitch.isPossible(model) }
 
     var body: some View {
         if let icon {
             Button {
-                guard canSwitch else { return }
-                NotchHaptics.tick()
-                model.cycleSource()
+                PlayerSwitch.perform(notch: notch, model: model)
             } label: {
                 Image(nsImage: icon)
                     .resizable()
@@ -335,6 +333,8 @@ struct Transport: View {
 
     @Bindable var model: LyricsViewModel
 
+    @Environment(\.notchSettings) private var settings
+
     var body: some View {
         HStack(spacing: 0) {
             if model.supportsPlayModes {
@@ -344,7 +344,7 @@ struct Transport: View {
             button(model.isPlayingNow ? "pause.fill" : "play.fill", size: 26, id: "playPause") {
                 model.perform(.playPause)
             }
-            .shadow(color: NotchPalette.accent(model).opacity(model.isPlayingNow ? 0.7 : 0), radius: 10)
+            .shadow(color: NotchPalette.accent(model, settings).opacity(model.isPlayingNow ? 0.7 : 0), radius: 10)
             button("forward.fill", size: 17, id: "next") { model.perform(.next) }
             if model.supportsPlayModes {
                 modeButton(model.playModes.repeatMode == .one ? "repeat.1" : "repeat",
@@ -362,10 +362,10 @@ struct Transport: View {
             VStack(spacing: 3) {
                 Image(systemName: symbol)
                     .font(.system(size: 12.5, weight: .semibold))
-                    .foregroundStyle(on ? NotchPalette.accent(model) : .white.opacity(0.4))
+                    .foregroundStyle(on ? NotchPalette.accent(model, settings) : .white.opacity(0.4))
                     .contentTransition(.symbolEffect(.replace))
                 Circle()
-                    .fill(NotchPalette.accent(model))
+                    .fill(NotchPalette.accent(model, settings))
                     .frame(width: 3.5, height: 3.5)
                     .opacity(on ? 1 : 0)
                     .scaleEffect(on ? 1 : 0.3)

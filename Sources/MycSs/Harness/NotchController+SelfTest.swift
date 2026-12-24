@@ -106,6 +106,30 @@ extension NotchController {
         try? png.write(to: URL(fileURLWithPath: path))
     }
 
+    // MARK: - Cost
+
+    /// Ten seconds of the closed notch with music, and the processor time the app used.
+    func measureCPU(completion: @escaping () -> Void) {
+        func used() -> Double {
+            var usage = rusage()
+            getrusage(RUSAGE_SELF, &usage)
+            let time = { (t: timeval) in Double(t.tv_sec) + Double(t.tv_usec) / 1_000_000 }
+            return time(usage.ru_utime) + time(usage.ru_stime)
+        }
+        isSelfTesting = true
+        enable()
+        notch.isListening = true
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 3_000_000_000)
+            // A picture of what is being measured, when asked for.
+            if let panel, let path = ProcessInfo.processInfo.environment["MYCSS_CPU_SHOT"] { capture(panel, to: path) }
+            let before = used()
+            try? await Task.sleep(nanoseconds: 10_000_000_000)
+            print(String(format: "closed notch with music: %.1f %% of one core", (used() - before) * 10))
+            completion()
+        }
+    }
+
     // MARK: - Self test
 
     /// Runs the real notch window through its states and **clicks its controls**,
@@ -216,6 +240,29 @@ extension NotchController {
             await pause(0.2)
             check("shuffle turns off again", !model.playModes.shuffle)
 
+            // The cover changes player when there is more than one (spec 021).
+            check("with one player the cover is not a button", NotchProbe.frames["coverSwitch"] == nil)
+            model.demoSources = [.spotify, .browser]
+            await pause(0.5)
+            await click("coverSwitch", in: panel)
+            await pause(0.5)
+            check("a press on the cover moves to the next player", model.track.source == .browser && notch.isOpen)
+            capture(panel, to: "\(prefix)-2c-switched.png")
+            await click("coverSwitch", in: panel)
+            await pause(0.3)
+            check("and round again", model.track.source == .spotify)
+            check("changing player pauses nothing", model.isPlayingNow == wasPlaying)
+            notch.close()
+            await pause(2.2)
+            await click("closedCoverSwitch", in: panel)
+            await pause(0.4)
+            check("on the closed notch the cover changes player and does not open it",
+                  model.track.source == .browser && !notch.isOpen)
+            capture(panel, to: "\(prefix)-2d-switched-closed.png")
+            model.demoSources = []
+            notch.open()
+            await pause(0.8)
+
             // Seeking: a click at three quarters of the bar.
             let dayBeforeSeek = agenda.selectedOffset
             await click("seek", in: panel, at: 0.75)
@@ -266,6 +313,33 @@ extension NotchController {
             QuickAddController.shared.save()
             check("a reminder is created", services.reminders.items.contains { $0.title == "Prueba de recordatorio" })
             QuickAddController.shared.close()
+
+            // Pressing an event of the widget opens it, to change or delete it.
+            agenda.select(0)
+            await pause(0.4)
+            if let event = agenda.eventsForSelectedDay.first {
+                await click("event.0", in: panel)
+                await pause(0.5)
+                check("pressing an event opens it",
+                      QuickAddController.shared.isShown && quick.editing?.id == event.id && quick.title == event.title)
+                if let form = NSApp.windows.first(where: { $0 is QuickAddPanel }) as? NSPanel {
+                    check("the form is as tall as what it holds (\(Int(form.frame.height)) pt)",
+                          form.frame.height > 300 && form.frame.height < 800)
+                    capture(form, to: "\(prefix)-3c-event.png")
+                }
+                quick.title = "Cambiado en la prueba"
+                QuickAddController.shared.save()
+                check("the event is changed, not copied",
+                      agenda.events.filter { $0.id == event.id }.map(\.title) == ["Cambiado en la prueba"])
+                if let changed = agenda.events.first(where: { $0.id == event.id }) {
+                    QuickAddController.shared.present(editing: changed, services: services)
+                    QuickAddController.shared.delete()
+                    check("deleting asks first", agenda.events.contains { $0.id == event.id } && QuickAddController.shared.isShown)
+                    QuickAddController.shared.delete()
+                    check("the second press deletes it",
+                          !agenda.events.contains { $0.id == event.id } && !QuickAddController.shared.isShown)
+                }
+            }
 
             // The tabs.
             await click("tab.shelf", in: panel)
@@ -440,10 +514,10 @@ extension NotchController {
             check("a notification widens the closed notch",
                   NotchLayout(notch: notch, geometry: geometry, hasTrack: true).kind == .notification)
             capture(panel, to: "\(prefix)-7b-notification.png")
-            notch.dismissNotification()
+            notch.clearNotifications()
             await pause(0.4)
             // What the Mac itself says: the charger and a pair of AirPods, closed.
-            notch.dismissNotification()
+            notch.clearNotifications()
             await pause(0.5)
             let plugged = PowerState(onAC: true, percent: 64, isCharging: true, isCharged: false, minutesToFull: 75)
             let unplugged = PowerState(onAC: false, percent: 64, isCharging: false, isCharged: false, minutesToFull: nil)
@@ -462,7 +536,7 @@ extension NotchController {
             await pause(0.7)
             capture(panel, to: "\(prefix)-7d-airpods.png")
             check("AirPods show with their battery, once", notch.notification?.accessory == "96 %" && notch.notificationCount == 1)
-            notch.dismissNotification()
+            notch.clearNotifications()
             await pause(0.5)
             notch.showHUD(NotchHUD(kind: .brightness, value: 0.85), for: 2.0)
             await pause(0.5)

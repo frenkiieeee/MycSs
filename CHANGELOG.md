@@ -6,7 +6,36 @@ All notable changes to MycSs are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- The window that creates events and reminders (press the date in the calendar widget) is
+  new: type "Lunch with Marta tomorrow 14:00" and the day and time fill in; its own month
+  with dots on busy days, calendar, all day, start and end, location, repeat, alert, link
+  and notes, a warning when it overlaps another event, and list and priority for reminders.
+  It now closes only with Esc, Cancel or a click outside.
+- With Accessibility granted, new apps now show their notifications **only in the notch**
+  (macOS's own banner is closed, which also takes it out of Notification Centre). Apps you
+  already set keep their rule; change it in Notch, Avisos, "Dónde se ven".
+
 ### Added
+- Press an event in the calendar widget to change or delete it.
+- More layers for the notch (Notch, Aspecto): your own accent and background colours,
+  gradients, borders, a glow while music plays, textures and shadow; what goes on each side
+  of the closed notch and the size of its text; three new ways of opening (drop, unfold and
+  zoom); and three new styles: Neón, Retro and Aurora.
+- Screens without a notch (the island) can have their own look, content and movement, part
+  by part; until then they follow the notch.
+- New things the cover can be: a vinyl record with its arm, a CD and a cassette whose tape
+  passes from one reel to the other with the song.
+- A choice of how the cover comes in when the music starts (grow, drop and roll, flash,
+  wave or none), and four new visualizers: mirrored, filled wave, beat and particles.
+- More of what the Mac does, each with its own switch and no new permission: the sound
+  moving to another output, low battery (20 and 10 %), headphones running low, mice,
+  keyboards and trackpads, external disks and screens, losing and recovering the internet,
+  and the microphone being in use (off by default).
+- With more than one player open (say YouTube in the browser and Spotify), pressing the
+  cover, in the open or the closed notch, moves the controls to the next one: the cover
+  turns, the player is named for a moment and dots under it show how many there are.
+  Nothing is paused.
 - Move the lyrics earlier or later (up to 2 s): for every song in the lyrics settings
   ("Sincronía"), or for the one playing from the menu ("Ajustar esta letra").
 - Shuffle and repeat in the open notch's player (Spotify and Apple Music): two small
@@ -99,6 +128,15 @@ All notable changes to MycSs are listed here. The format follows
   animation (also for songs skipped in a row).
 
 ### Fixed
+- The turning record was choppy (20 frames a second). It now turns at the screen's own
+  rate, speeds up and coasts to a stop, and with music the closed notch uses a fraction of
+  the processor it did.
+- Several notifications at once no longer replace each other: they wait their turn (with
+  "+N"), those of one app are counted and summed up from four, what the Mac says goes
+  first, and pointing at one stops the line.
+- A burst of more than 20 notifications is read whole, without stopping the animations.
+- Closing the system's banner no longer matches on a two-letter fragment, and keeps trying
+  for each one of a pile.
 - Lyrics ran late, about 0.4 s behind the voice on screen and 1 s with only the notch
   (both Spotify and Apple Music).
 - Apple Music songs streamed outside the library are detected on macOS 26 and later,

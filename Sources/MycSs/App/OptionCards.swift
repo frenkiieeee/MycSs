@@ -118,6 +118,8 @@ enum OptionPreview {
                         Circle().strokeBorder(.black.opacity(0.2), lineWidth: 1).frame(width: 20, height: 20)
                         Circle().fill(.black).frame(width: 7, height: 7)
                     }
+                case .record, .cd, .cassette:
+                    CoverPreviewArt(kind: kind)
                 }
             }
         )
@@ -144,11 +146,47 @@ enum OptionPreview {
                             Circle().fill(tint).frame(width: d, height: d)
                         }
                     }
+                case .mirror:
+                    HStack(spacing: 3) {
+                        ForEach(Array([0.35, 0.6, 0.85, 1.0, 0.85, 0.6, 0.35].enumerated()), id: \.offset) { _, h in
+                            Capsule().fill(tint).frame(width: 3.5, height: 30 * h)
+                        }
+                    }
+                case .filled:
+                    ZStack {
+                        WaveShape().fill(tint).frame(width: 56, height: 22)
+                        WaveShape().fill(tint.opacity(0.5)).frame(width: 56, height: 22).scaleEffect(y: -1)
+                    }
+                case .beat:
+                    ZStack {
+                        Circle().strokeBorder(tint.opacity(0.6), lineWidth: 2).frame(width: 30, height: 30)
+                        Circle().fill(tint).frame(width: 13, height: 13)
+                    }
+                case .particles:
+                    ZStack {
+                        ForEach(0..<8, id: \.self) { i in
+                            Circle().fill(tint.opacity(0.4 + Double(i % 3) * 0.3))
+                                .frame(width: 3 + CGFloat(i % 3) * 2, height: 3 + CGFloat(i % 3) * 2)
+                                .offset(x: CGFloat(i - 4) * 7, y: CGFloat((i * 7) % 5 - 2) * 6)
+                        }
+                    }
                 case .off:
                     Image(systemName: "slash.circle").font(.system(size: 22, weight: .light)).foregroundStyle(.white.opacity(0.5))
                 }
             }
         )
+    }
+
+    static func entrance(_ kind: AppSettings.NotchMusicEntrance) -> AnyView {
+        let symbol: String
+        switch kind {
+        case .grow: symbol = "arrow.up.left.and.arrow.down.right"
+        case .drop: symbol = "arrow.down.circle"
+        case .flash: symbol = "sparkles"
+        case .wave: symbol = "dot.radiowaves.left.and.right"
+        case .none: symbol = "slash.circle"
+        }
+        return AnyView(Image(systemName: symbol).font(.system(size: 22, weight: .light)).foregroundStyle(.white.opacity(0.85)))
     }
 
     // Movement ------------------------------------------------------------
@@ -213,7 +251,11 @@ enum OptionPreview {
     }
 
     static func openStyle(_ kind: AppSettings.NotchOpenStyle) -> AnyView {
-        AnyView(
+        if kind != .together, kind != .sidesFirst {
+            let symbol = kind == .drop ? "drop.fill" : (kind == .unfold ? "arrow.down.to.line" : "plus.magnifyingglass")
+            return AnyView(Image(systemName: symbol).font(.system(size: 22, weight: .light)).foregroundStyle(.white.opacity(0.85)))
+        }
+        return AnyView(
             HStack(spacing: 4) {
                 step(width: 14, height: 9)
                 Image(systemName: "chevron.right").font(.system(size: 7, weight: .bold)).foregroundStyle(.white.opacity(0.5))
@@ -310,6 +352,7 @@ enum OptionPreview {
         case .amber: fill = AnyShapeStyle(Color(red: 1.0, green: 0.70, blue: 0.30))
         case .sky: fill = AnyShapeStyle(Color(red: 0.42, green: 0.74, blue: 1.0))
         case .rose: fill = AnyShapeStyle(Color(red: 1.0, green: 0.50, blue: 0.62))
+        case .custom: fill = AnyShapeStyle(AngularGradient(colors: [.red, .yellow, .green, .blue, .red], center: .center))
         }
         return AnyView(Circle().fill(fill).frame(width: 26, height: 26).shadow(color: .black.opacity(0.3), radius: 3, y: 1))
     }
@@ -347,6 +390,34 @@ enum OptionPreview {
                 }
             }
         )
+    }
+}
+
+/// The drawing of an object, still, for its card.
+private struct CoverPreviewArt: View {
+    let kind: AppSettings.NotchCoverShape
+
+    var body: some View {
+        if kind == .cassette {
+            RoundedRectangle(cornerRadius: 4).fill(Color(white: 0.17))
+                .frame(width: 46, height: 31)
+                .overlay(
+                    VStack(spacing: 3) {
+                        RoundedRectangle(cornerRadius: 2).fill(.pink).frame(width: 38, height: 10)
+                        HStack(spacing: 10) {
+                            Image(nsImage: CoverArt.reel(size: 9))
+                            Image(nsImage: CoverArt.reel(size: 9))
+                        }
+                    })
+        } else {
+            Image(nsImage: CoverArt.image(kind, cover: Self.art, identity: "preview", size: 40))
+        }
+    }
+
+    private static let art: NSImage = NSImage(size: NSSize(width: 40, height: 40), flipped: false) { rect in
+        NSGradient(colors: [NSColor(red: 1, green: 0.45, blue: 0.4, alpha: 1), NSColor(red: 0.5, green: 0.25, blue: 0.8, alpha: 1)])?
+            .draw(in: rect, angle: -45)
+        return true
     }
 }
 

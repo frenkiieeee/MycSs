@@ -6,15 +6,30 @@ import UniformTypeIdentifiers
 /// The colours of the notch, from the user's choice.
 enum NotchPalette {
     @MainActor
-    static func accent(_ model: LyricsViewModel) -> Color {
-        switch AppSettings.shared.notchAccent {
+    static func accent(_ model: LyricsViewModel, _ settings: AppSettings) -> Color {
+        switch settings.notchAccent {
         case .album: return model.theme.accent.color
         case .yellow: return brandYellow
         case .white: return .white
         case .amber: return Color(red: 1.0, green: 0.70, blue: 0.30)
         case .sky: return Color(red: 0.42, green: 0.74, blue: 1.0)
         case .rose: return Color(red: 1.0, green: 0.50, blue: 0.62)
+        case .custom: return Color(hexString: settings.notchAccentColor)
         }
+    }
+}
+
+// MARK: - The settings of the screen
+
+private struct NotchSettingsKey: EnvironmentKey {
+    static let defaultValue = AppSettings.shared
+}
+
+extension EnvironmentValues {
+    /// The notch's or the island's settings, for the screen being drawn (spec 024).
+    var notchSettings: AppSettings {
+        get { self[NotchSettingsKey.self] }
+        set { self[NotchSettingsKey.self] = newValue }
     }
 }
 
@@ -47,7 +62,8 @@ struct NotchView: View {
             display: display
         )
         let scale = NotchGeometry.scale
-        let settings = AppSettings.shared
+        let settings = geometry.settings
+        let _ = (NotchMotion.settings = settings)
         let shape = shapeOf(layout)
         // Only an island that is closed answers the pointer.
         let touchable = geometry.isRound && !layout.isOpen
@@ -59,7 +75,8 @@ struct NotchView: View {
         let touch: CGSize = touchedHere
             ? (notch.isPressed ? CGSize(width: -10, height: -2) : (notch.isHovered ? CGSize(width: 12, height: 3) : .zero))
             : .zero
-        let shadow: Double = layout.isOpen ? 0.45 : (geometry.isRound && layout.kind != .idle ? 0.35 : 0)
+        let accent = NotchPalette.accent(model, settings)
+        let shadow = shadowOpacity(settings.notchShadow, layout)
 
         // Opening to the sides first: the height waits a moment for the width.
         let growing = layout.isOpen
@@ -71,9 +88,9 @@ struct NotchView: View {
         let widthAnimation = growing ? NotchMotion.open
             : (layout.kind == .hud ? NotchMotion.hudIn
                : (peeking ? NotchMotion.peek : (lively ? NotchMotion.islandIn : NotchMotion.close)))
-        let heightAnimation = (growing && settings.notchOpenStyle == .sidesFirst)
-            ? NotchMotion.open.delay(NotchMotion.heightDelay)
-            : widthAnimation
+        let grow = growth(growing ? settings.notchOpenStyle : .together, both: widthAnimation)
+        let widthGrowth = grow.width
+        let heightAnimation = grow.height
 
         ZStack(alignment: .top) {
             if layout.isOpen {
@@ -97,7 +114,7 @@ struct NotchView: View {
         }
         .animation(layout.isOpen ? NotchMotion.open : (peeking ? NotchMotion.peek : NotchMotion.close), value: layout.kind)
         .frame(width: layout.body.width + touch.width, alignment: .top)
-        .animation(widthAnimation, value: layout.body.width)
+        .animation(widthGrowth, value: layout.body.width)
         .frame(height: layout.body.height + touch.height, alignment: .top)
         .animation(heightAnimation, value: layout.body.height)
         .padding(.horizontal, layout.ear)
@@ -106,19 +123,31 @@ struct NotchView: View {
         .background(
             NotchSurfaceView(
                 surface: settings.notchSurface, strength: settings.notchGlass,
-                tint: NotchPalette.accent(model), isIdle: layout.kind == .idle, shape: shape,
+                tint: accent, isIdle: layout.kind == .idle, shape: shape,
                 drawsBase: !(geometry.restsHidden && layout.kind == .idle),
-                drawsBlur: !isPreview
+                drawsBlur: !isPreview,
+                look: NotchLookLayers(settings: settings, theme: model.theme)
             )
         )
         .clipShape(shape)
         .animation(widthAnimation, value: layout.bottomRadius)
         // An island also throws a soft shadow when it is not open. It comes and goes with the
         // size, not all at once.
-        .shadow(color: .black.opacity(shadow), radius: 14, y: 6)
+        // The glow sits behind the shape, outside its clip.
+        .background {
+            if settings.notchGlow, layout.kind != .idle, model.isPlayingNow {
+                NotchGlow(shape: shape, color: accent, reactive: settings.notchReactive)
+                    .transition(.opacity)
+            }
+        }
+        .shadow(color: .black.opacity(shadow), radius: settings.notchShadow == .strong ? 22 : 14, y: 6)
         .animation(widthAnimation, value: shadow)
         .contentShape(Rectangle())
-        .onHover { notch.hover($0, display: display) }
+        .onHover {
+            NotchMotion.settings = geometry.settings
+            notch.hover($0, display: display)
+        }
+        .environment(\.notchSettings, settings)
         .simultaneousGesture(
             DragGesture(minimumDistance: 0)
                 .onChanged { _ in
@@ -141,6 +170,33 @@ struct NotchView: View {
         // A floating island hangs under the menu bar (spec 017).
         .padding(.top, geometry.topInset)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    }
+
+    /// How the shape grows when it opens: each way only changes its size, in its own
+    /// order and with its own rebound.
+    private func growth(_ style: AppSettings.NotchOpenStyle, both: Animation) -> (width: Animation, height: Animation) {
+        switch style {
+        case .together:
+            return (both, both)
+        case .sidesFirst:
+            return (both, NotchMotion.open.delay(NotchMotion.heightDelay))
+        case .drop:
+            return (.spring(response: 0.42, dampingFraction: 0.7).delay(NotchMotion.heightDelay * 1.6),
+                    .spring(response: 0.3, dampingFraction: 0.68))
+        case .unfold:
+            return (.spring(response: 0.28, dampingFraction: 0.9), .spring(response: 0.6, dampingFraction: 0.6).delay(0.12))
+        case .zoom:
+            let bounce = Animation.spring(response: 0.44, dampingFraction: 0.54)
+            return (bounce, bounce)
+        }
+    }
+
+    private func shadowOpacity(_ kind: AppSettings.NotchShadow, _ layout: NotchLayout) -> Double {
+        switch kind {
+        case .auto: return layout.isOpen ? 0.45 : (geometry.isRound && layout.kind != .idle ? 0.35 : 0)
+        case .none: return 0
+        case .strong: return layout.kind == .idle ? 0 : 0.7
+        }
     }
 
     /// Flat on top with curved ears like a notch, or round on every side for an island.

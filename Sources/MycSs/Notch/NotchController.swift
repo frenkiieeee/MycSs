@@ -182,6 +182,10 @@ final class NotchController {
         // The charger and Bluetooth speakers and headphones (spec 019).
         services.systemEvents.onEvent = { [weak self] event in
             self?.notch.showNotification(event, for: 5)
+            // macOS says some of these too: close its banner where the user wants only one.
+            if event.kind == "audio", AppSettings.shared.notchNotificationDefault.hidesBanner {
+                self?.services.notifications.banners.close(matching: event)
+            }
         }
         services.timer.onFinish = { [weak self] in
             self?.notch.showNotification(NotchNotification(
@@ -191,7 +195,8 @@ final class NotchController {
                 subtitle: "",
                 body: "Se acabó el tiempo",
                 date: Date(),
-                symbolName: "timer"
+                symbolName: "timer",
+                kind: "timer"
             ), for: 8)
         }
         notch.isPointerInside = { [weak self] in
@@ -477,7 +482,8 @@ final class NotchController {
                 return
             }
             insideSince = insideSince ?? Date()
-            if Date().timeIntervalSince(insideSince!) > settings.notchOpenDelay + 0.25 {
+            let wait = notch.holdsOpening ? max(settings.notchOpenDelay, 0.9) : settings.notchOpenDelay
+            if Date().timeIntervalSince(insideSince!) > wait + 0.25 {
                 notch.open(haptic: true)
             }
         }

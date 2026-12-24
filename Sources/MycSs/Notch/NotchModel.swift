@@ -15,7 +15,10 @@ enum NotchTab: String {
 /// is the user's: smooth, bouncy, snappy or slow.
 enum NotchMotion {
 
-    private static var style: AppSettings.NotchMotionStyle { AppSettings.shared.notchMotion }
+    /// The settings of the screen being drawn or pointed at (spec 024). The view sets it.
+    nonisolated(unsafe) static var settings = AppSettings.shared
+
+    private static var style: AppSettings.NotchMotionStyle { settings.notchMotion }
 
     static var open: Animation {
         switch style {
@@ -55,7 +58,7 @@ enum NotchMotion {
         case .snappy: bounce = 0.0
         case .slow: bounce = 0.05
         }
-        return .spring(duration: AppSettings.shared.notchPeekDuration, bounce: bounce)
+        return .spring(duration: settings.notchPeekDuration, bounce: bounce)
     }
 
     /// An island growing for a notification or the timer: it comes out with a little
@@ -138,6 +141,15 @@ final class NotchModel {
     /// the bar, the ring and the number glide instead of jumping.
     private(set) var hudShown: CGFloat = 0
     @ObservationIgnored private var lastHUDValue: [NotchHUD.Kind: CGFloat] = [:]
+    /// The player the user just moved from, while the new one is being announced (spec 021).
+    private(set) var switchedFrom: NowPlaying.Source?
+    /// Whole turns the cover has given, one for each change of player.
+    private(set) var coverTurns: Double = 0
+    @ObservationIgnored private var switchTask: Task<Void, Never>?
+    /// The pointer is on the closed cover, which changes player when pressed: opening
+    /// waits, so there is time to press it.
+    @ObservationIgnored private var isOverSwitch = false
+
     /// Whether files are being dragged over the shelf.
     var shelfTargeted = false
     /// The pointer is on the notch, and a button is down on it. An island answers both
@@ -149,6 +161,9 @@ final class NotchModel {
     private(set) var notification: NotchNotification?
     /// How many arrived in a row from the app of `notification`.
     private(set) var notificationCount = 0
+    /// How many are waiting behind it (spec 022).
+    private(set) var notificationsWaiting = 0
+    @ObservationIgnored private var queue = NotificationQueue()
     @ObservationIgnored private var notificationTask: Task<Void, Never>?
 
     /// The widget showing on the right of the home page.
@@ -159,7 +174,22 @@ final class NotchModel {
     /// Whether music is playing, or just stopped. Only then does the closed notch
     /// grow its sides and show the title; otherwise it folds back into the
     /// hardware notch and nothing of it shows. The controller decides it.
-    var isListening = false
+    var isListening = false {
+        didSet { if isListening, !oldValue { musicStarted() } }
+    }
+    /// 0 to 1 while the cover comes in after the music starts (spec 023).
+    private(set) var musicEntrance = 1.0
+
+    private func musicStarted() {
+        guard NotchMotion.settings.notchMusicEntrance != .none else { return }
+        var instant = Transaction()
+        instant.disablesAnimations = true
+        withTransaction(instant) { musicEntrance = 0 }
+        // One turn later, so the first frame is drawn at the start.
+        DispatchQueue.main.async { [weak self] in
+            withAnimation(.spring(response: 0.6, dampingFraction: 0.62)) { self?.musicEntrance = 1 }
+        }
+    }
 
     /// Whether the pointer is really inside the notch right now, by position.
     /// The controller sets it. It guards the close: a hover that ends while the
@@ -188,6 +218,11 @@ final class NotchModel {
     func hover(_ inside: Bool, display: CGDirectDisplayID = 0) {
         hoverTask?.cancel()
         isHovering = inside
+        // Reading a notification stops the line behind it.
+        if queue.isPaused != inside, queue.shown != nil {
+            queue.pause(inside, now: Date())
+            publishNotification()
+        }
         // Animated here, in the change itself: an `.animation` on the view would also
         // take over the springs of opening and closing.
         if isHovered != inside { withAnimation(NotchMotion.islandTouch) { isHovered = inside } }
@@ -196,8 +231,9 @@ final class NotchModel {
 
         if inside {
             guard !isOpen, AppSettings.shared.notchOpenTrigger == .hover else { return }
+            let wait = isOverSwitch ? max(openDelay, Self.switchHold) : openDelay
             hoverTask = Task {
-                try? await Task.sleep(nanoseconds: openDelay)
+                try? await Task.sleep(nanoseconds: wait)
                 guard !Task.isCancelled, isHovering, !isOpen else { return }
                 open(haptic: true)
             }
@@ -208,6 +244,35 @@ final class NotchModel {
                 guard !Task.isCancelled, !isHovering, !shelfTargeted, !isPointerInside() else { return }
                 close("the pointer left")
             }
+        }
+    }
+
+    // MARK: - Changing player
+
+    /// The longest the pointer can rest on the closed cover before the notch opens.
+    private static let switchHold: UInt64 = 900_000_000
+
+    /// The pointer went on or off the closed cover, while it works as a button.
+    func overSwitch(_ inside: Bool) {
+        isOverSwitch = inside
+        // Schedule the opening again with the new wait.
+        if isHovering, !isOpen { hover(true, display: hoverDisplay) }
+    }
+
+    /// Whether opening by position has to wait for a press on the closed cover.
+    var holdsOpening: Bool { isOverSwitch }
+
+    /// The cover was pressed to move to another player: it turns once and, closed,
+    /// the notch widens for a moment to say which player it is now.
+    func switchedPlayer(from source: NowPlaying.Source, for seconds: TimeInterval = 1.8) {
+        withAnimation(.spring(response: 0.55, dampingFraction: 0.75)) { coverTurns += 1 }
+        withAnimation(NotchMotion.swap) { switchedFrom = source }
+        if !isOpen { peek(for: seconds) }
+        switchTask?.cancel()
+        switchTask = Task {
+            try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+            guard !Task.isCancelled else { return }
+            withAnimation(NotchMotion.swap) { switchedFrom = nil }
         }
     }
 
@@ -224,6 +289,7 @@ final class NotchModel {
         if widget != first { widget = first }
         openDisplay = hoverDisplay
         isOpen = true
+        isOverSwitch = false
         isPeeking = false
         peekTask?.cancel()
         if haptic {
@@ -243,7 +309,7 @@ final class NotchModel {
     // MARK: - Peek
 
     /// Shows the title and the artist for a few seconds.
-    func peek(for seconds: TimeInterval = AppSettings.shared.notchPeekSeconds) {
+    func peek(for seconds: TimeInterval = NotchMotion.settings.notchPeekSeconds) {
         guard !isOpen else { return }
         // Both ways with an explicit animation: relying only on the view noticing the
         // change left the narrowing, at times, without any.
@@ -299,33 +365,47 @@ final class NotchModel {
 
     // MARK: - Notifications
 
-    /// Shows a notification, for the time the user chose. Pointing at it keeps it.
-    /// Several in a row from the same app are counted ("WhatsApp · 3") instead of
-    /// replacing each other without a trace.
+    /// Shows a notification, for the time the user chose, or puts it in line behind the
+    /// one that is showing (see `NotificationQueue`). Pointing at it stops the line.
     func showNotification(_ notification: NotchNotification, for seconds: TimeInterval? = nil) {
-        if let shown = self.notification, shown.bundleID == notification.bundleID, shown.id != notification.id {
-            notificationCount += 1
-        } else {
-            notificationCount = 1
-        }
-        withAnimation(NotchMotion.swap) { self.notification = notification }
+        queue.add(notification, for: seconds ?? AppSettings.shared.notchNotificationSeconds, now: Date())
         isPeeking = false
         peekTask?.cancel()
-        notificationTask?.cancel()
-        let duration = seconds ?? AppSettings.shared.notchNotificationSeconds
-        notificationTask = Task {
-            try? await Task.sleep(nanoseconds: UInt64(duration * 1_000_000_000))
-            guard !Task.isCancelled else { return }
-            self.notification = nil
-            self.notificationCount = 0
-        }
-        Log.line("notch: notification from \(notification.appName)")
+        publishNotification()
+        Log.line("notch: notification from \(notification.appName) (\(queue.waitingCount) waiting)")
     }
 
+    /// The shown one was answered or dismissed: the next comes.
     func dismissNotification() {
+        queue.dismiss(now: Date())
+        publishNotification()
+    }
+
+    /// Nothing shown and nothing waiting.
+    func clearNotifications() {
+        queue.clear()
+        publishNotification()
+    }
+
+    /// Takes to the view what the queue says, and sleeps until it has to move.
+    private func publishNotification() {
+        let shown = queue.shown
+        let count = shown?.count ?? 0
+        if notification != shown?.latest || notificationCount != count || notificationsWaiting != queue.waitingCount {
+            withAnimation(NotchMotion.swap) {
+                notification = shown?.latest
+                notificationCount = count
+                notificationsWaiting = queue.waitingCount
+            }
+        }
         notificationTask?.cancel()
-        notification = nil
-        notificationCount = 0
+        guard let deadline = queue.deadline else { return }
+        notificationTask = Task {
+            try? await Task.sleep(nanoseconds: UInt64(max(deadline.timeIntervalSinceNow, 0) * 1_000_000_000))
+            guard !Task.isCancelled else { return }
+            queue.advance(now: Date())
+            publishNotification()
+        }
     }
 
     /// Back to the idle state, when the notch leaves the screen.
@@ -334,11 +414,17 @@ final class NotchModel {
         peekTask?.cancel()
         hudTask?.cancel()
         notificationTask?.cancel()
+        switchTask?.cancel()
+        switchedFrom = nil
+        isOverSwitch = false
         isOpen = false
         isPeeking = false
         hud = nil
         hudShown = 0
+        queue.clear()
         notification = nil
+        notificationCount = 0
+        notificationsWaiting = 0
         isHovering = false
         shelfTargeted = false
         isListening = false

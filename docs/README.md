@@ -35,6 +35,11 @@ Estos documentos son la memoria del proyecto: lo que una persona o un agente nec
 | 1h | El notch abre al principio y «Avisos» solo guarda lo pendiente | [018](specs/018-notch-start-and-checked-notifications.md) |
 | 1i | Isla sin saltos, avisos del Mac, aleatorio y repetir, ajustes con tarjetas | [019](specs/019-island-polish-events-and-modes.md) |
 | 1j | Sincronía, Apple Music y elección de la letra | [020](specs/020-sync-apple-music-lyrics.md) |
+| 1k | Cambiar de reproductor con la portada | [021](specs/021-rotate-players.md) |
+| 1l | Cola de avisos, solo en MycSs y más avisos del Mac | [022](specs/022-notification-queue-and-events.md) |
+| 1m | Objetos de la portada y animaciones de música | [023](specs/023-cover-objects-and-music-animations.md) |
+| 1n | Capas del notch y valores propios para la isla | [024](specs/024-notch-layers-and-island.md) |
+| 1o | Crear y editar eventos como en Calendario | [025](specs/025-quick-add-calendar.md) |
 | 6 | Notarización con Developer ID | pendiente |
 
 ## Cómo usarlos con agentes

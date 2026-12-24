@@ -25,6 +25,9 @@ struct NotchGeometry {
 
     var hasHardwareNotch: Bool { hardware != nil }
 
+    /// The settings of this screen: a screen without a notch may have its own (spec 024).
+    var settings: AppSettings { hasHardwareNotch ? .shared : .island }
+
     /// The shape a screen without a cut-out takes, from the settings.
     private var plainStyle: AppSettings.NotchPlainStyle? {
         hasHardwareNotch ? nil : AppSettings.shared.notchPlainStyle
@@ -88,10 +91,10 @@ struct NotchGeometry {
     static var hudWing: CGFloat { 96 * closedText }
     /// The title beside the cut-out, when the notch grows to the sides.
     /// What grows with the sides while the new song shows: the cover and the text.
-    static var peekBoost: CGFloat { min(max(1, 1 + (CGFloat(AppSettings.shared.notchPeekWidth) - 1) * 0.45), 1.35) }
-    static var peekSide: CGFloat {
+    var peekBoost: CGFloat { min(max(1, 1 + (CGFloat(settings.notchPeekWidth) - 1) * 0.45), 1.35) }
+    var peekSide: CGFloat {
         // Never wider than the window that holds the notch can show.
-        min(104 * closedScale * CGFloat(AppSettings.shared.notchPeekWidth), 300 - wing)
+        min(104 * Self.closedScale * CGFloat(settings.notchPeekWidth), 300 - Self.wing)
     }
     /// The title under the cut-out, when the notch grows down.
     static var peekExtraWidth: CGFloat { 70 * closedScale }
@@ -141,7 +144,7 @@ struct NotchLayout: Equatable {
         // only leaves a little room.
         let gap = geometry.contentGap
         let textGap = geometry.textGap
-        let settings = AppSettings.shared
+        let settings = geometry.settings
         let music = hasTrack && notch.isListening
         let wings = settings.notchWings && music
         // On another screen it opens only where the pointer was; the others stay closed.
@@ -169,7 +172,7 @@ struct NotchLayout: Equatable {
             kind = .peek
             if settings.notchPeekStyle == .sides {
                 body = CGSize(
-                    width: gap + (NotchGeometry.wing + NotchGeometry.peekSide) * 2,
+                    width: gap + (NotchGeometry.wing + geometry.peekSide) * 2,
                     height: cut.height
                 )
                 bottomRadius = 14

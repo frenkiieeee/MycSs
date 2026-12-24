@@ -1,3 +1,4 @@
+import SwiftUI
 import AppKit
 import JavaScriptCore
 
@@ -28,6 +29,9 @@ extension SelfTest {
         testSurfaces()
         testPlainScreens()
         await testSync()
+        testNotificationQueue()
+        testIslandSettings()
+        testQuickAdd()
     }
 
     // MARK: - Spec 015
@@ -409,8 +413,99 @@ extension SelfTest {
         notch.showNotification(NotchNotification(id: 2, bundleID: message.bundleID, title: "Marta", subtitle: "", body: "¿Sí?", date: Date()), for: 30)
         let counted = notch.notificationCount == 2
         notch.showNotification(NotchNotification(id: 3, bundleID: "com.apple.mail", title: "Factura", subtitle: "", body: "", date: Date()), for: 30)
-        report(counted && notch.notificationCount == 1, "several from one app are counted, another app starts again")
+        report(counted && notch.notificationCount == 2 && notch.notificationsWaiting == 1, "several from one app are counted, another app waits its turn")
+        notch.dismissNotification()
+        report(notch.notification?.bundleID == "com.apple.mail" && notch.notificationCount == 1, "dismissing brings the next one")
         notch.reset()
+    }
+
+    // MARK: - The island's own settings (spec 024)
+
+    private static func testIslandSettings() {
+        print("\n-- Island settings --")
+        let store = UserDefaults.standard
+        let keys = NotchSection.look.keys.flatMap { [$0, NotchSection.islandKey($0)] } + [NotchSection.look.flag]
+        let saved = keys.map { ($0, store.object(forKey: $0)) }
+        defer {
+            for (key, value) in saved {
+                if let value { store.set(value, forKey: key) } else { store.removeObject(forKey: key) }
+            }
+        }
+        keys.forEach { store.removeObject(forKey: $0) }
+
+        AppSettings.shared.notchBorder = .thin
+        report(AppSettings.island.notchBorder == .thin, "the island follows the notch")
+        AppSettings.shared.setIslandOwn(.look, true)
+        report(AppSettings.island.notchBorder == .thin, "its own values start as the notch's")
+        AppSettings.island.notchBorder = .neon
+        report(AppSettings.shared.notchBorder == .thin && AppSettings.island.notchBorder == .neon,
+               "and changing them leaves the notch alone")
+        AppSettings.shared.setIslandOwn(.look, false)
+        report(AppSettings.island.notchBorder == .thin, "turned off, it follows again")
+        report(StyleDomain.notch.keys.contains(NotchSection.islandKey(SettingKey.notchBorder))
+               && NotchSection.allCases.allSatisfy { $0.keys.allSatisfy(StyleDomain.notch.keys.contains) },
+               "a style keeps the layers and the island's copies")
+        report(Color(hexString: "FFD43B").hexString == "FFD43B", "a colour survives being written and read")
+    }
+
+    // MARK: - The line of notifications (spec 022)
+
+    private static func testNotificationQueue() {
+        print("\n-- Notification queue --")
+        let start = Date(timeIntervalSince1970: 1_000_000)
+        func app(_ id: Int64, _ bundle: String) -> NotchNotification {
+            NotchNotification(id: id, bundleID: bundle, title: "t\(id)", subtitle: "", body: "b", date: start)
+        }
+        /// Everything shown until the line is empty, and when each one came up.
+        func drain(_ queue: inout NotificationQueue) -> [(NotificationQueue.Group, TimeInterval)] {
+            var seen: [(NotificationQueue.Group, TimeInterval)] = []
+            var now = start
+            while let group = queue.shown, let deadline = queue.deadline {
+                seen.append((group, now.timeIntervalSince(start)))
+                now = max(now, deadline)
+                queue.advance(now: now)
+            }
+            return seen
+        }
+
+        for burst in [2, 5, 30] {
+            var one = NotificationQueue()
+            for i in 0..<burst { one.add(app(Int64(i), "a.b"), for: 5, now: start) }
+            report(one.shown?.count == burst && one.waiting.isEmpty, "\(burst) from one app are one group of \(burst)")
+
+            var many = NotificationQueue()
+            for i in 0..<burst { many.add(app(Int64(i), "app.\(i)"), for: 5, now: start) }
+            let seen = drain(&many)
+            report(seen.map(\.0.latest.id) == (0..<burst).map(Int64.init), "\(burst) apps are all shown, in order")
+            report(seen.count < 2 || abs(seen[1].1 - NotificationQueue.minimum) < 0.01, "with others waiting each stays the minimum")
+        }
+
+        var mixed = NotificationQueue()
+        mixed.add(app(1, "a"), for: 5, now: start)
+        mixed.add(app(2, "b"), for: 5, now: start)
+        mixed.add(SystemEvent.network(online: false), for: 5, now: start)
+        mixed.add(SystemEvent.network(online: true), for: 5, now: start)
+        report(mixed.waiting.first?.latest.title == "Internet recuperado" && mixed.waiting.count == 2,
+               "a Mac event jumps the apps and replaces the one of its kind")
+
+        var paused = NotificationQueue()
+        paused.add(app(1, "a"), for: 5, now: start)
+        paused.add(app(2, "b"), for: 5, now: start)
+        paused.pause(true, now: start.addingTimeInterval(1))
+        report(paused.deadline == nil && !paused.advance(now: start.addingTimeInterval(60)), "pointing at one stops the line")
+        paused.pause(false, now: start.addingTimeInterval(60))
+        report(paused.deadline.map { $0 > start.addingTimeInterval(60) } ?? false, "and on leaving it gets its time back")
+
+        report(app(1, "a").headline(count: 4).hasPrefix("4 avisos") && app(1, "a").headline(count: 3) == "t1",
+               "from four of one app they are summed up")
+        let low = SystemEvent.lowBattery(
+            from: PowerState(onAC: false, percent: 21, isCharging: false, isCharged: false, minutesToFull: nil),
+            to: PowerState(onAC: false, percent: 20, isCharging: false, isCharged: false, minutesToFull: nil))
+        report(low?.accessory == "20 %", "the battery crossing 20 % is told")
+        report(SystemEvent.InputDevice.from(page: 1, usage: 2, name: "MX") == .mouse
+               && SystemEvent.InputDevice.isExternal(transport: "Bluetooth")
+               && !SystemEvent.InputDevice.isExternal(transport: "SPI"), "only external mice and keyboards")
+        report(!SystemBannerCloser.matches(app(9, "a"), text: "t9 otra cosa"), "one short fragment is not enough to close a banner")
     }
 
     // MARK: - The cover of Spotify's DJ
