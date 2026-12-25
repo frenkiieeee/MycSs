@@ -108,6 +108,7 @@ struct NotchView: View {
                     notch: notch, model: model, services: services,
                     geometry: geometry, layout: layout, space: space, revision: revision
                 )
+                .swipes(services, notch: notch, model: model, display: display)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 .transition(.opacity)
             }
@@ -124,7 +125,7 @@ struct NotchView: View {
             NotchSurfaceView(
                 surface: settings.notchSurface, strength: settings.notchGlass,
                 tint: accent, isIdle: layout.kind == .idle, shape: shape,
-                drawsBase: !(geometry.restsHidden && layout.kind == .idle),
+                drawsBase: layout.drawsBase,
                 drawsBlur: !isPreview,
                 look: NotchLookLayers(settings: settings, theme: model.theme)
             )

@@ -30,6 +30,7 @@ final class SkyLight {
 
     private typealias MainConnectionIDFn = @convention(c) () -> Int32
     private typealias CopySpacesFn = @convention(c) (Int32, Int32) -> Unmanaged<CFArray>?
+    private typealias CopyManagedDisplaySpacesFn = @convention(c) (Int32) -> Unmanaged<CFArray>?
     private typealias SpaceTypeFn = @convention(c) (Int32, UInt64) -> Int32
     private typealias CopySpacesForWindowsFn = @convention(c) (Int32, Int32, CFArray) -> Unmanaged<CFArray>?
     private typealias SpaceCreateFn = @convention(c) (Int32, Int32, CFDictionary?) -> UInt64
@@ -490,6 +491,40 @@ final class SkyLight {
     private var redrawSpace: UInt64 = 0
     private var redrawCount = 0
 
+
+    // MARK: - Full screen
+
+    /// What `SLSSpaceGetType` says of the Space of a full screen app.
+    private static let fullScreenSpaceType = 4
+
+    /// The displays that are showing a full screen app now (spec 029). None if the private
+    /// call is missing.
+    func fullScreenDisplays() -> Set<CGDirectDisplayID> {
+        guard let conn = ensureConnection(),
+              let copy = Self.resolve("SLSCopyManagedDisplaySpaces", as: CopyManagedDisplaySpacesFn.self),
+              let spaces = copy(conn)?.takeRetainedValue() as? [[String: Any]]
+        else { return [] }
+        let displays = NSScreen.screens.compactMap(\.displayID).compactMap { id -> (CGDirectDisplayID, String)? in
+            guard let uuid = CGDisplayCreateUUIDFromDisplayID(id)?.takeRetainedValue() else { return nil }
+            return (id, CFUUIDCreateString(nil, uuid) as String)
+        }
+        return Self.fullScreen(in: spaces, displays: displays)
+    }
+
+    /// Reads it from the system's list: each display, by its UUID, with the Space it shows.
+    static func fullScreen(in spaces: [[String: Any]], displays: [(CGDirectDisplayID, String)]) -> Set<CGDirectDisplayID> {
+        var found = Set<CGDirectDisplayID>()
+        for entry in spaces {
+            guard let current = entry["Current Space"] as? [String: Any],
+                  (current["type"] as? NSNumber)?.intValue == fullScreenSpaceType
+            else { continue }
+            let name = entry["Display Identifier"] as? String ?? ""
+            let matching = displays.filter { $0.1 == name }
+            // Without separate Spaces for each display there is one entry for all of them.
+            found.formUnion((matching.isEmpty ? displays : matching).map(\.0))
+        }
+        return found
+    }
 
     // MARK: - A Space of its own, for windows that stay put
 

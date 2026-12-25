@@ -134,6 +134,9 @@ struct NotchLayout: Equatable {
     var ear: CGFloat
     var bottomRadius: CGFloat
 
+    /// Whether the black of the notch is drawn. At rest, an island can have nothing to show.
+    var drawsBase = true
+
     var isOpen: Bool { kind == .open }
 
     @MainActor
@@ -145,7 +148,9 @@ struct NotchLayout: Equatable {
         let gap = geometry.contentGap
         let textGap = geometry.textGap
         let settings = geometry.settings
-        let music = hasTrack && notch.isListening
+        // In front of a full screen app only what happens shows, not what is.
+        let quiet = notch.quietDisplays.contains(display)
+        let music = hasTrack && notch.isListening && !quiet
         let wings = settings.notchWings && music
         // On another screen it opens only where the pointer was; the others stay closed.
         let openHere = notch.isOpen && (display == 0 || notch.openDisplay == 0 || notch.openDisplay == display)
@@ -184,7 +189,7 @@ struct NotchLayout: Equatable {
                 bottomRadius = 18
             }
             ear = 6
-        } else if timerActive {
+        } else if timerActive, !quiet {
             kind = .timer
             body = CGSize(
                 width: textGap + NotchGeometry.wing * 2 + NotchGeometry.peekExtraWidth * 0.5,
@@ -201,7 +206,9 @@ struct NotchLayout: Equatable {
         } else {
             // Idle: exactly the hardware notch, so nothing shows.
             kind = .idle
-            body = geometry.restSize
+            // With the bar gone, a floating island is reached from the edge of the screen.
+            body = quiet && geometry.isIsland ? CGSize(width: cut.width, height: 0) : geometry.restSize
+            drawsBase = !geometry.restsHidden && (geometry.hasHardwareNotch || !quiet)
             ear = 0
             bottomRadius = 10
         }
