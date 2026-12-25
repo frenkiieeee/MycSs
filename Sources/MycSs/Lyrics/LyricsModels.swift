@@ -1,7 +1,7 @@
 import Foundation
 
 /// A single word inside a lyric line, with its own timing.
-struct LyricWord: Equatable {
+struct LyricWord: Equatable, Codable {
     /// The word as it should be displayed, including trailing whitespace so the
     /// text can be reassembled exactly.
     var text: String
@@ -19,7 +19,7 @@ struct LyricWord: Equatable {
 }
 
 /// A line of lyrics with its timing and the words inside it.
-struct LyricLine: Equatable {
+struct LyricLine: Equatable, Codable {
     /// When the line starts, in seconds from the start of the track.
     var startTime: TimeInterval
     /// When the line ends. For line-level sources this is the start of the next
@@ -35,7 +35,7 @@ struct LyricLine: Equatable {
 }
 
 /// A complete set of lyrics for one track.
-struct Lyrics: Equatable {
+struct Lyrics: Equatable, Codable {
     var lines: [LyricLine]
     /// The track duration the lyrics were matched against.
     var duration: TimeInterval
@@ -46,7 +46,7 @@ struct Lyrics: Equatable {
     /// How well the song found fits the one playing (`LyricsMatch`).
     var matchScore: Double = 0
 
-    enum Source: String {
+    enum Source: String, Codable {
         case lrclib
         case netease
         case qqmusic
@@ -54,7 +54,7 @@ struct Lyrics: Equatable {
         case lyricsOvh
     }
 
-    enum WordTimingQuality: String {
+    enum WordTimingQuality: String, Codable {
         /// Every word has its own timing from the provider.
         case real
         /// Word timings were derived from line timings.

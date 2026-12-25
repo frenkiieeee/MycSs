@@ -1,6 +1,7 @@
 import Foundation
 
-/// A cache of HTTP responses with retries, used by the lyric providers.
+/// A cache of HTTP responses with retries, used by the lyric providers. It lasts while the
+/// app runs; what is kept between launches is the lyrics themselves (`LyricsStore`).
 ///
 /// **Why the retries matter**: LRCLIB, the main lyric source, fails with
 /// `503 ServerOverloaded` very often, measured on this machine, four of five
@@ -45,18 +46,23 @@ actor HTTPCache {
             return cached
         }
 
-        // Disk cache: a lyric that was already downloaded must never be
-        // requested again.
-        if let onDisk = DiskCache.read(url.absoluteString) {
-            memoryCache[url.absoluteString] = onDisk
-            return onDisk
-        }
-
         guard let body = await fetch(url: url, headers: headers) else { return nil }
         memoryCache[url.absoluteString] = body
-        DiskCache.write(body, for: url.absoluteString)
         return body
     }
+
+    /// How many requests got no real answer: no connection, a service that is overloaded or
+    /// that refuses to answer. Only when none did does «not found» mean that it is not there.
+    private(set) var failures = 0
+
+    /// The answer was not one (an error of the service with a good status): it is not kept.
+    func reject(_ url: URL) {
+        memoryCache[url.absoluteString] = nil
+        failures += 1
+    }
+
+    /// Asks everything again, when the user wants another search.
+    func forgetAll() { memoryCache.removeAll() }
 
     /// Performs the request, retrying transient failures with a backoff.
     private func fetch(url: URL, headers: [String: String]) async -> Data? {
@@ -86,6 +92,7 @@ actor HTTPCache {
                         Log.line("http: \(http.statusCode), attempt \(attempt)/\(maxAttempts)")
                     default:
                         Log.warn("http: unexpected \(http.statusCode) for \(url.absoluteString)")
+                        failures += 1
                         return nil
                     }
                 } else {
@@ -101,50 +108,9 @@ actor HTTPCache {
         }
 
         Log.warn("http: giving up on \(url.absoluteString)")
+        failures += 1
         return nil
     }
 
     private static let userAgent = "MycSs/0.1 (macOS lock screen lyrics)"
-}
-
-/// A simple on-disk cache for lyric bodies.
-///
-/// Stored under the app's cache directory, so the system can purge it when
-/// space runs low. Keys are hashed so the file names are safe.
-enum DiskCache {
-
-    private static let directory: URL? = {
-        guard let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
-        else { return nil }
-        let base = caches.appendingPathComponent("MycSs", isDirectory: true)
-        try? FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
-        return base.appendingPathComponent("Lyrics", isDirectory: true)
-    }()
-
-    static func read(_ key: String) -> Data? {
-        guard let file = url(for: key) else { return nil }
-        return try? Data(contentsOf: file)
-    }
-
-    static func write(_ data: Data, for key: String) {
-        guard let file = url(for: key) else { return }
-        try? data.write(to: file, options: .atomic)
-    }
-
-    private static func url(for key: String) -> URL? {
-        guard let directory else { return nil }
-        let name = key.data(using: .utf8)?.base64URLEncodedString() ?? ""
-        return directory.appendingPathComponent(name + ".json")
-    }
-}
-
-extension Data {
-    /// Base64 with the URL-safe alphabet and no padding, so it can be used in a
-    /// file name.
-    func base64URLEncodedString() -> String {
-        base64EncodedString()
-            .replacingOccurrences(of: "+", with: "-")
-            .replacingOccurrences(of: "/", with: "_")
-            .replacingOccurrences(of: "=", with: "")
-    }
 }

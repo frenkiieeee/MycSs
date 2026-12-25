@@ -16,9 +16,8 @@ import Foundation
 /// best answer would delay every song for the sake of the few where the best
 /// one is a second slower.
 ///
-/// The best result is cached in memory and on disk. A track that has been
-/// fetched once is never fetched again, which matters because LRCLIB is
-/// frequently overloaded.
+/// The best result is cached in memory and on disk (`LyricsStore`), so a track is not
+/// fetched again for weeks, which matters because LRCLIB is frequently overloaded.
 actor LyricsProvider {
 
     static let shared = LyricsProvider()
@@ -88,10 +87,22 @@ actor LyricsProvider {
         return box.snapshot().0
     }
 
-    private func cached(_ key: String) -> Lyrics? { cache[key] }
+    private func cached(_ key: String) -> Lyrics? {
+        if let known = cache[key] { return known }
+        guard case .lyrics(let kept) = LyricsStore.read(key) else { return nil }
+        cache[key] = kept
+        return kept
+    }
 
     private func store(_ lyrics: Lyrics, for key: String) {
         cache[key] = lyrics
+        LyricsStore.save(.lyrics(lyrics), for: key)
+    }
+
+    /// Forgets a song, to look for it again.
+    func forget(_ key: String) {
+        cache[key] = nil
+        LyricsStore.forget(key)
     }
 
     /// Whether a result should replace the one already shown: it fits the song

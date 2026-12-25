@@ -32,9 +32,12 @@ enum NetEase {
 
     private struct SearchResponse: Decodable {
         let result: SearchResult?
+        /// 200 when it did answer.
+        let code: Int?
 
         struct SearchResult: Decodable {
-            let songs: [Song]
+            /// Not there when nothing was found.
+            let songs: [Song]?
         }
     }
 
@@ -84,6 +87,13 @@ enum NetEase {
                 response = try JSONDecoder().decode(SearchResponse.self, from: data)
             } catch {
                 Log.line("netease: could not read the answer for '\(query)': \(error)")
+                await HTTPCache.shared.reject(url)
+                continue
+            }
+            if let code = response.code, code != 200 {
+                // It answers with an error of its own when it is asked too much.
+                Log.line("netease: refused to answer (\(code))")
+                await HTTPCache.shared.reject(url)
                 continue
             }
             guard let songs = response.result?.songs, !songs.isEmpty else {

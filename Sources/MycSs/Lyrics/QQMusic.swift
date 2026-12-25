@@ -45,9 +45,12 @@ enum QQMusic {
                     .addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed),
                   let url = URL(string: "https://c.y.qq.com/soso/fcgi-bin/client_search_cp"
                     + "?w=\(encoded)&format=json&n=10&p=1&t=0&aggr=1&cr=1&catZhida=1&flag_qc=0"),
-                  let data = await HTTPCache.shared.data(for: url, headers: headers),
-                  let songs = parseSongs(data)
+                  let data = await HTTPCache.shared.data(for: url, headers: headers)
             else { continue }
+            guard let songs = parseSongs(data) else {
+                await HTTPCache.shared.reject(url)
+                continue
+            }
 
             if let match = LyricsMatch.best(songs, for: nowPlaying, describe: { ($0.name, $0.singers, $0.seconds) }) {
                 Log.line("qqmusic: matched '\(match.candidate.name)' (\(match.candidate.mid)) via '\(query)'")
