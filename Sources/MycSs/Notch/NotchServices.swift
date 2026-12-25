@@ -13,6 +13,11 @@ final class NotchServices {
     let clipboard: ClipboardModel
     let notifications: NotificationsModel
     let systemEvents: SystemEventsModel
+    let gestures: NotchGestures
+    let actions: ActionsModel
+    let focus: FocusModel
+    let note: NoteModel
+    let mirror: MirrorModel
 
     init(demo: Bool = DemoFlags.isDemo) {
         agenda = AgendaModel(demo: demo)
@@ -23,5 +28,10 @@ final class NotchServices {
         clipboard = ClipboardModel(demo: demo)
         notifications = NotificationsModel(demo: demo)
         systemEvents = SystemEventsModel()
+        gestures = NotchGestures(demo: demo)
+        actions = ActionsModel(demo: demo)
+        focus = FocusModel(timer: timer, demo: demo)
+        note = NoteModel(demo: demo)
+        mirror = MirrorModel(demo: demo)
     }
 }

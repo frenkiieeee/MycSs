@@ -24,6 +24,9 @@ struct WidgetBlock: View {
                 case .system: SystemWidget(system: services.system)
                 case .clipboard: ClipboardWidget(clipboard: services.clipboard)
                 case .notifications: NotificationsWidget(notifications: services.notifications)
+                case .focus: FocusWidget(focus: services.focus, timer: services.timer)
+                case .note: NoteWidget(note: services.note)
+                case .mirror: MirrorWidget(mirror: services.mirror)
                 }
             }
             .id(current)
@@ -96,7 +99,7 @@ private struct WidgetHeader: View {
                 QuickAddController.shared.present(day: selected, services: services)
             } label: {
                 HStack(alignment: .firstTextBaseline, spacing: 5) {
-                    Text(selected.formatted(.dateTime.month(.abbreviated)))
+                    Text(selected.formatted(.dateTime.month(.abbreviated).locale(Language.locale)))
                         .font(.system(size: 16, weight: .bold))
                         .foregroundStyle(.white)
                     Text(selected.formatted(.dateTime.year()))
@@ -113,7 +116,7 @@ private struct WidgetHeader: View {
             .animation(NotchMotion.swap, value: services.agenda.selectedOffset)
         case .notifications:
             HStack(spacing: 6) {
-                Text("Avisos")
+                Text(tr("Avisos"))
                     .font(.system(size: 15, weight: .bold))
                     .foregroundStyle(.white)
                     .lineLimit(1)
@@ -136,7 +139,7 @@ private struct WidgetHeader: View {
                             .foregroundStyle(.white.opacity(0.4))
                     }
                     .buttonStyle(NotchPress(scale: 0.88))
-                    .help("Borrar el historial")
+                    .help(tr("Borrar el historial"))
                     .probe("notification.clear")
                     .transition(.scale.combined(with: .opacity))
                 }
@@ -145,7 +148,7 @@ private struct WidgetHeader: View {
             .animation(NotchMotion.swap, value: services.notifications.history.count)
         case .clipboard:
             HStack(spacing: 6) {
-                Text("Copiado")
+                Text(tr("Copiado"))
                     .font(.system(size: 15, weight: .bold))
                     .foregroundStyle(.white)
                     .lineLimit(1)
@@ -159,7 +162,7 @@ private struct WidgetHeader: View {
                             .foregroundStyle(.white.opacity(0.4))
                     }
                     .buttonStyle(NotchPress(scale: 0.88))
-                    .help("Limpiar el portapapeles guardado")
+                    .help(tr("Limpiar el portapapeles guardado"))
                     .probe("clipboard.clear")
                     .transition(.scale.combined(with: .opacity))
                 }
@@ -260,7 +263,7 @@ private struct CalendarWidget: View {
             let list = agenda.eventsForSelectedDay
             Group {
                 if list.isEmpty {
-                    EmptyNote(text: "Sin eventos")
+                    EmptyNote(text: tr("Sin eventos"))
                 } else {
                     VStack(alignment: .leading, spacing: 4) {
                         ForEach(Array(list.prefix(AgendaModel.visibleCount).enumerated()), id: \.element.id) { index, event in
@@ -283,15 +286,15 @@ private struct CalendarWidget: View {
             .transition(.blurReplace)
             .animation(NotchMotion.swap, value: agenda.selectedOffset)
         case .notAsked:
-            PermissionPrompt(text: "Permitir el calendario", symbol: "calendar.badge.plus", probeID: "calendarAccess") {
+            PermissionPrompt(text: tr("Permitir el calendario"), symbol: "calendar.badge.plus", probeID: "calendarAccess") {
                 agenda.requestAccess()
             }
         case .denied:
-            PermissionPrompt(text: "Activar en Ajustes", symbol: "lock.fill", probeID: "calendarAccess") {
+            PermissionPrompt(text: tr("Activar en Ajustes"), symbol: "lock.fill", probeID: "calendarAccess") {
                 agenda.requestAccess()
             }
         case .unavailable:
-            EmptyNote(text: "Solo desde MycSs.app")
+            EmptyNote(text: tr("Solo desde MycSs.app"))
         }
     }
 }
@@ -337,7 +340,7 @@ private struct WeekStrip: View {
                 let selected = offset == agenda.selectedOffset
                 let isToday = offset == 0
                 VStack(spacing: 2) {
-                    Text(day.formatted(.dateTime.weekday(.abbreviated)))
+                    Text(day.formatted(.dateTime.weekday(.abbreviated).locale(Language.locale)))
                         .font(.system(size: 9, weight: .medium))
                         .foregroundStyle(.white.opacity(selected ? 0.9 : 0.4))
                     ZStack {
@@ -406,7 +409,7 @@ private struct EventRow: View {
                 .lineLimit(1)
             Spacer(minLength: 4)
             if event.isAllDay {
-                Text("Todo el día")
+                Text(tr("Todo el día"))
                     .font(.system(size: 10, weight: .medium))
                     .foregroundStyle(.white.opacity(0.5))
             } else {
@@ -445,7 +448,7 @@ private struct RemindersWidget: View {
         switch reminders.access {
         case .granted:
             if reminders.items.isEmpty {
-                EmptyNote(text: "Todo hecho. Nada pendiente")
+                EmptyNote(text: tr("Todo hecho. Nada pendiente"))
             } else {
                 VStack(alignment: .leading, spacing: 3) {
                     ForEach(Array(reminders.items.prefix(RemindersModel.visibleCount).enumerated()), id: \.element.id) { index, item in
@@ -456,15 +459,15 @@ private struct RemindersWidget: View {
                 .padding(.top, 2)
             }
         case .notAsked:
-            PermissionPrompt(text: "Permitir recordatorios", symbol: "checklist", probeID: "remindersAccess") {
+            PermissionPrompt(text: tr("Permitir recordatorios"), symbol: "checklist", probeID: "remindersAccess") {
                 reminders.requestAccess()
             }
         case .denied:
-            PermissionPrompt(text: "Activar en Ajustes", symbol: "lock.fill", probeID: "remindersAccess") {
+            PermissionPrompt(text: tr("Activar en Ajustes"), symbol: "lock.fill", probeID: "remindersAccess") {
                 reminders.requestAccess()
             }
         case .unavailable:
-            EmptyNote(text: "Solo desde MycSs.app")
+            EmptyNote(text: tr("Solo desde MycSs.app"))
         }
     }
 
@@ -539,7 +542,7 @@ private struct TimerWidget: View {
                     VStack(spacing: 0) {
                         Text("\(minutes)")
                             .font(.system(size: 17, weight: .bold, design: .rounded))
-                        Text("min")
+                        Text(tr("min"))
                             .font(.system(size: 9.5, weight: .medium))
                             .foregroundStyle(.white.opacity(0.5))
                     }
@@ -558,22 +561,7 @@ private struct TimerWidget: View {
 
     private var running: some View {
         HStack(spacing: 12) {
-            ZStack {
-                Circle().stroke(.white.opacity(0.16), lineWidth: 5)
-                Circle()
-                    .trim(from: 0, to: max(1 - timer.progress, 0.001))
-                    .stroke(
-                        timer.state == .finished ? Color.green : brandYellow,
-                        style: StrokeStyle(lineWidth: 5, lineCap: .round)
-                    )
-                    .rotationEffect(.degrees(-90))
-                    .animation(.linear(duration: 0.25), value: timer.progress)
-                Text(timer.state == .finished ? "¡Listo!" : timer.text)
-                    .font(.system(size: timer.state == .finished ? 13 : 15, weight: .bold, design: .rounded).monospacedDigit())
-                    .foregroundStyle(.white)
-                    .contentTransition(.numericText())
-            }
-            .frame(width: 78, height: 78)
+            TimerRing(timer: timer)
 
             VStack(spacing: 7) {
                 Button {
@@ -657,7 +645,7 @@ private struct SystemWidget: View {
                 }
             }
         } else {
-            Label("Sin batería", systemImage: "powerplug.fill")
+            Label(tr("Sin batería"), systemImage: "powerplug.fill")
                 .font(.system(size: 12, weight: .medium))
                 .foregroundStyle(.white.opacity(0.5))
         }
@@ -676,10 +664,10 @@ private struct SystemWidget: View {
 
     private var batteryDetail: String {
         guard let minutes = system.minutesRemaining else {
-            return system.isCharging ? "Cargando" : (system.isOnAC ? "Conectado" : "Con batería")
+            return system.isCharging ? tr("Cargando") : (system.isOnAC ? tr("Conectado") : tr("Con batería"))
         }
-        let time = minutes >= 60 ? "\(minutes / 60) h \(minutes % 60) min" : "\(minutes) min"
-        return system.isCharging ? "Cargando · \(time)" : "Quedan \(time)"
+        let time = minutes >= 60 ? tr("\(minutes / 60) h \(minutes % 60) min") : tr("\(minutes) min")
+        return system.isCharging ? tr("Cargando · \(time)") : tr("Quedan \(time)")
     }
 
     private func meter(label: String, value: Double, text: String, tint: Color) -> some View {
@@ -716,7 +704,7 @@ private struct ClipboardWidget: View {
     var body: some View {
         Group {
             if clipboard.entries.isEmpty {
-                EmptyNote(text: "Lo que copies aparecerá aquí")
+                EmptyNote(text: tr("Lo que copies aparecerá aquí"))
             } else {
                 VStack(alignment: .leading, spacing: 2) {
                     ForEach(Array(clipboard.entries.prefix(4).enumerated()), id: \.element.id) { index, entry in
@@ -796,9 +784,9 @@ private struct NotificationsWidget: View {
     var body: some View {
         Group {
             if !AppSettings.shared.notchNotifications {
-                EmptyNote(text: "Activa las notificaciones en Ajustes › Notch › Avisos")
+                EmptyNote(text: tr("Activa las notificaciones en Ajustes › Notch › Avisos"))
             } else if notifications.history.isEmpty {
-                EmptyNote(text: "Las notificaciones que lleguen aparecerán aquí")
+                EmptyNote(text: tr("Las notificaciones que lleguen aparecerán aquí"))
             } else {
                 // Three rows is what fits under the header: more would push the whole
                 // open notch out of place.

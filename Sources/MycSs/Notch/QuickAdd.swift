@@ -10,7 +10,7 @@ final class QuickAddModel {
 
     enum Kind: String, CaseIterable {
         case event, reminder
-        var title: String { self == .event ? "Evento" : "Recordatorio" }
+        var title: String { self == .event ? tr("Evento") : tr("Recordatorio") }
     }
 
     var kind: Kind = .event
@@ -50,7 +50,7 @@ final class QuickAddModel {
     /// What was understood of the day and the hour, to show under the field.
     var reading: String? {
         guard !isEditing, understood != title.trimmingCharacters(in: .whitespacesAndNewlines) else { return nil }
-        let day = draft.start.formatted(.dateTime.weekday(.wide).day().month(.wide))
+        let day = draft.start.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(Language.locale))
         let hour = (kind == .event ? draft.allDay : !withTime) ? "" : ", " + draft.start.formatted(date: .omitted, time: .shortened)
         return day + hour
     }
@@ -125,7 +125,7 @@ final class QuickAddModel {
         // The day and the hour that were understood are not part of the name.
         let name = isEditing || understood.isEmpty ? typed : understood
         guard !name.isEmpty else {
-            message = "Escribe un título"
+            message = tr("Escribe un título")
             return false
         }
         let problem: String?
@@ -177,7 +177,7 @@ final class QuickAddController {
     let model = QuickAddModel()
     private var panel: QuickAddPanel?
     private var services: NotchServices?
-    private var monitors: [Any] = []
+    private let outside = OutsideClicks()
 
     var isShown: Bool { panel?.isVisible ?? false }
 
@@ -208,11 +208,12 @@ final class QuickAddController {
             delete: { [weak self] in self?.delete() },
             resized: { [weak self] height in self?.resize(to: height) }
         )
+        .environment(\.locale, Language.locale)
         panel.contentView = NSHostingView(rootView: view)
         resize(to: panel.contentView?.fittingSize.height ?? 420)
-        position(panel)
+        panel.placeUnderNotch()
         panel.makeKeyAndOrderFront(nil)
-        watchClicksOutside()
+        outside.start(except: panel) { [weak self] in self?.close() }
     }
 
     func save() {
@@ -230,28 +231,7 @@ final class QuickAddController {
 
     func close() {
         panel?.orderOut(nil)
-        monitors.forEach { NSEvent.removeMonitor($0) }
-        monitors = []
-    }
-
-    private func watchClicksOutside() {
-        monitors.forEach { NSEvent.removeMonitor($0) }
-        monitors = []
-        let down: NSEvent.EventTypeMask = [.leftMouseDown, .rightMouseDown]
-        // In other apps.
-        if let global = NSEvent.addGlobalMonitorForEvents(matching: down, handler: { [weak self] _ in
-            MainActor.assumeIsolated { self?.close() }
-        }) { monitors.append(global) }
-        // In MycSs's own windows: the notch and the settings, never the menus of this one.
-        if let local = NSEvent.addLocalMonitorForEvents(matching: down, handler: { [weak self] event in
-            MainActor.assumeIsolated {
-                if let self, let window = event.window, window !== self.panel,
-                   window is NotchPanel || window.styleMask.contains(.titled) {
-                    self.close()
-                }
-            }
-            return event
-        }) { monitors.append(local) }
+        outside.stop()
     }
 
     /// Grows and shrinks downwards: the top stays where it is.
@@ -264,20 +244,38 @@ final class QuickAddController {
         panel.setFrame(frame, display: true)
     }
 
-    /// Centred under the open notch, on the screen that has it.
-    private func position(_ panel: QuickAddPanel) {
-        let notch = NSApp.windows.compactMap { $0 as? NotchPanel }.first
-        let screen = notch?.screen ?? NSScreen.main ?? NSScreen.screens[0]
-        let size = panel.frame.size
-        let midX = notch?.frame.midX ?? screen.frame.midX
-        let top = (notch?.frame.maxY ?? screen.frame.maxY) - NotchGeometry.openSize.height - 10
-        var origin = CGPoint(x: midX - size.width / 2, y: top - size.height)
-        origin.x = min(max(origin.x, screen.frame.minX + 8), screen.frame.maxX - size.width - 8)
-        origin.y = max(origin.y, screen.frame.minY + 8)
-        panel.setFrameOrigin(origin)
+}
+
+/// Hears the clicks outside a panel, which close it.
+@MainActor
+final class OutsideClicks {
+    private var monitors: [Any] = []
+
+    func start(except panel: NSPanel, close: @escaping @MainActor () -> Void) {
+        stop()
+        let down: NSEvent.EventTypeMask = [.leftMouseDown, .rightMouseDown]
+        // In other apps.
+        if let global = NSEvent.addGlobalMonitorForEvents(matching: down, handler: { _ in
+            MainActor.assumeIsolated { close() }
+        }) { monitors.append(global) }
+        // In MycSs's own windows: the notch and the settings, never the menus of this one.
+        if let local = NSEvent.addLocalMonitorForEvents(matching: down, handler: { [weak panel] event in
+            MainActor.assumeIsolated {
+                if let window = event.window, window !== panel, window is NotchPanel || window.styleMask.contains(.titled) {
+                    close()
+                }
+            }
+            return event
+        }) { monitors.append(local) }
+    }
+
+    func stop() {
+        monitors.forEach { NSEvent.removeMonitor($0) }
+        monitors = []
     }
 }
 
+/// A window under the notch that can take the keyboard: the event form and the note.
 final class QuickAddPanel: NSPanel {
 
     var onCancel: (() -> Void)?
@@ -300,6 +298,19 @@ final class QuickAddPanel: NSPanel {
         isReleasedWhenClosed = false
         level = NSWindow.Level(rawValue: NSWindow.Level.mainMenu.rawValue + 4)
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
+    }
+
+    /// Centred under the open notch, on the screen that has it.
+    func placeUnderNotch() {
+        let notch = NSApp.windows.compactMap { $0 as? NotchPanel }.first
+        guard let screen = notch?.screen ?? NSScreen.main ?? NSScreen.screens.first else { return }
+        let size = frame.size
+        let midX = notch?.frame.midX ?? screen.frame.midX
+        let top = (notch?.frame.maxY ?? screen.frame.maxY) - NotchGeometry.openSize.height - 10
+        var origin = CGPoint(x: midX - size.width / 2, y: top - size.height)
+        origin.x = min(max(origin.x, screen.frame.minX + 8), screen.frame.maxX - size.width - 8)
+        origin.y = max(origin.y, screen.frame.minY + 8)
+        setFrameOrigin(origin)
     }
 
     /// Esc.

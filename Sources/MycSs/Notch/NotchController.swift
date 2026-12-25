@@ -35,6 +35,8 @@ final class NotchController {
     var geometry = NotchGeometry(notch: CGSize(width: 185, height: 32))
     private var screenFrame: CGRect = .zero
     private var displayID: CGDirectDisplayID = CGMainDisplayID()
+    /// The display of the first notch, for the harness.
+    var mainDisplay: CGDirectDisplayID { displayID }
 
     /// The song the notch last saw, to notice when it changes.
     private var lastTrackKey = ""
@@ -85,7 +87,20 @@ final class NotchController {
     /// When the things that hang from a setting are looked at again. Once a second at most,
     /// or at once when a setting changes.
     private var nextUpkeep = Date.distantPast
-    func settingsChanged() { nextUpkeep = .distantPast }
+    func settingsChanged() {
+        nextUpkeep = .distantPast
+        presenceIsStale = true
+    }
+
+    /// What each display lets the notch do (spec 029), and whether it has to be looked at again:
+    /// after another app or desktop comes to the front, or a setting changes.
+    private var presence: [CGDirectDisplayID: NotchPresence] = [:]
+    private var presenceIsStale = true
+    private let front = FrontWatcher()
+    /// What the self test says instead of the real desktop.
+    var pretendFullScreen: Set<CGDirectDisplayID> = [] { didSet { presenceIsStale = true } }
+    /// No display has a notch now: what it would have shown is left to macOS.
+    private(set) var isAway = false
 
     /// The overlay only gets the indicator while the screen is locked.
     private func setOverlayHUD(_ on: Bool) {
@@ -115,6 +130,7 @@ final class NotchController {
                 if !isSelfTesting { syncExtraNotches() }
                 updateKeys()
             }
+            if presenceIsStale { updatePresence() }
             services.clipboard.checkIfDue()
             updatePeek()
             updateAudio()
@@ -186,13 +202,20 @@ final class NotchController {
     func displaysReturned(_ why: String) {
         guard panel != nil, !isSelfTesting, let screen = Self.wantedScreen else { return }
         let same = screen.displayID == displayID && screen.frame == screenFrame
-            && notchGeometry(for: screen) == geometry && panel.map(SkyLight.shared.isOnScreen) == true
+            && notchGeometry(for: screen) == geometry
+            && (presence[displayID] == .hidden || panel.map(SkyLight.shared.isOnScreen) == true)
         // Changes that leave this screen as it was (another one's brightness, the Dock).
         if same, why == "the displays changed" {
             settingsChanged()
             return
         }
         replaceWindows(why)
+    }
+
+    /// Everything it shows is drawn again in the new language.
+    func languageChanged() {
+        guard panel != nil else { return }
+        replaceWindows("the language changed")
     }
 
     /// Makes the windows of the notch again, with everything else as it is.
@@ -202,8 +225,10 @@ final class NotchController {
         panel?.contentView = nil
         panel = nil
         removeExtraNotches()
+        presence = [:]
         placePanel()
         settingsChanged()
+        onNeedsBeat?()
         Log.line("notch: made again (\(why)) on display \(displayID)")
     }
 
@@ -248,11 +273,16 @@ final class NotchController {
 
         // Notifications of other apps (when the app may read them), and the timer.
         services.notifications.onNotification = { [weak self] notification in
-            guard AppSettings.shared.notchNotifications else { return }
-            self?.notch.showNotification(notification)
+            guard AppSettings.shared.notchNotifications, let self else { return }
+            // While the user works it waits for the rest (spec 030).
+            if self.services.focus.holds(notification) { return }
+            self.notch.showNotification(notification)
         }
+        services.notifications.openOwn = { [weak self] in self?.answer($0) ?? false }
+        services.focus.onNotice = { [weak self] in self?.notch.showNotification($0, for: 8) }
         // The charger and Bluetooth speakers and headphones (spec 019).
         services.systemEvents.onEvent = { [weak self] event in
+            guard self?.isAway != true, self?.services.focus.silences(event) != true else { return }
             self?.notch.showNotification(event, for: 5)
             // macOS says some of these too: close its banner where the user wants only one.
             if event.kind == "audio", AppSettings.shared.notchNotificationDefault.hidesBanner {
@@ -260,12 +290,13 @@ final class NotchController {
             }
         }
         services.timer.onFinish = { [weak self] in
+            if self?.services.focus.timerFinished() == true { return }
             self?.notch.showNotification(NotchNotification(
                 id: Int64(Date().timeIntervalSince1970),
                 bundleID: "com.mycss.lyrics",
-                title: "Temporizador",
+                title: tr("Temporizador"),
                 subtitle: "",
-                body: "Se acabó el tiempo",
+                body: tr("Se acabó el tiempo"),
                 date: Date(),
                 symbolName: "timer",
                 kind: "timer"
@@ -282,6 +313,11 @@ final class NotchController {
         wireHUD()
         volumeWatcher.start()
         dragTracker.start()
+        front.onChange = { [weak self] in
+            self?.presenceIsStale = true
+            self?.onNeedsBeat?()
+        }
+        front.start()
         Log.line("notch: shown on display \(displayID), cut-out \(Int(geometry.notch.width))x\(Int(geometry.notch.height))")
     }
 
@@ -293,7 +329,13 @@ final class NotchController {
         services.notifications.stop()
         services.systemEvents.stop()
         services.clipboard.stop()
+        services.mirror.stop()
         dragTracker.stop()
+        front.stop()
+        presence = [:]
+        isAway = false
+        services.notifications.isNotchAway = false
+        notch.quietDisplays = []
         AudioReactor.shared.stop()
         model.setNotchActive(false)
         model.notchExpanded = false
@@ -307,6 +349,44 @@ final class NotchController {
         Log.line("notch: hidden")
     }
 
+    // MARK: - Full screen and apps
+
+    /// Takes the notch away from the displays that want none, and leaves it quiet where an
+    /// app fills the screen (spec 029).
+    func updatePresence() {
+        presenceIsStale = false
+        let settings = AppSettings.shared
+        let full = isSelfTesting ? pretendFullScreen : SkyLight.shared.fullScreenDisplays()
+        let inFront = NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? ""
+        let excluded = !isSelfTesting && settings.notchExcludedApps.contains(inFront)
+
+        var now: [CGDirectDisplayID: NotchPresence] = [:]
+        for (id, window) in [(displayID, panel)] + extras.map({ ($0.id, $0.panel) }) {
+            guard let window else { continue }
+            var state = NotchPresence(isFullScreen: full.contains(id), isExcludedAppInFront: excluded, rule: settings.notchFullScreen)
+            // Opened from the menu: it stays until it closes.
+            if state == .hidden, notch.isOpen, notch.openDisplay == id { state = .shown }
+            now[id] = state
+            let isOut = presence[id] == .hidden
+            if state == .hidden, !isOut {
+                window.orderOut(nil)
+            } else if state != .hidden, isOut {
+                window.orderFrontRegardless()
+                _ = SkyLight.shared.pinToAllDesktops(window)
+            }
+        }
+        guard now != presence else { return }
+        presence = now
+        let quiet = Set(now.filter { $0.value == .quiet }.keys)
+        if notch.quietDisplays != quiet { withAnimation(NotchMotion.close) { notch.quietDisplays = quiet } }
+        isAway = !now.isEmpty && now.values.allSatisfy { $0 == .hidden }
+        services.notifications.isNotchAway = isAway
+        if isAway { notch.clearNotifications() }
+        // The volume keys go back to macOS while there is nowhere to draw them.
+        updateKeys()
+        Log.line("notch: \(now.map { "display \($0.key) \($0.value)" }.sorted().joined(separator: ", "))")
+    }
+
     // MARK: - Other screens
 
     /// A newer version of MycSs (spec 026). Returns whether the notch could show it.
@@ -315,15 +395,32 @@ final class NotchController {
         notch.showNotification(NotchNotification(
             id: Int64(Date().timeIntervalSince1970),
             bundleID: "com.mycss.lyrics",
-            title: "Nueva versión \(release.version)",
+            title: tr("Nueva versión \(release.version)"),
             subtitle: "",
-            body: "Pulsa para actualizar",
+            body: tr("Pulsa para actualizar"),
             date: Date(),
             symbolName: "arrow.down.circle.fill",
             accessory: release.version,
             tint: "green",
             kind: "update"
         ), for: 8)
+        return true
+    }
+
+    /// A press on something the focus or the timer said: the notch opens where it can be seen.
+    private func answer(_ notification: NotchNotification) -> Bool {
+        let widget: AppSettings.NotchWidget
+        switch notification.kind {
+        case "focus": widget = .focus
+        case "focusHeld": widget = .notifications
+        case "timer": widget = .timer
+        default: return false
+        }
+        if !notch.isOpen {
+            if notch.hoverDisplay == 0 { notch.hoverDisplay = displayID }
+            notch.open()
+        }
+        if AppSettings.shared.isNotchWidgetOn(widget) { notch.widget = widget }
         return true
     }
 
@@ -394,6 +491,8 @@ final class NotchController {
             panel.orderFrontRegardless()
             _ = SkyLight.shared.pinToAllDesktops(panel)
             extras.append(ExtraNotch(id: id, panel: panel, screenFrame: screen.frame, geometry: geometry))
+            presence[id] = nil
+            presenceIsStale = true
             Log.line("notch: also on display \(id), cut-out \(Int(geometry.notch.width))x\(Int(geometry.notch.height))")
         }
     }
@@ -411,7 +510,9 @@ final class NotchController {
         wasOpen = notch.isOpen
         // Open, the progress bar is refreshed more often.
         model.notchExpanded = notch.isOpen
-        if notch.isOpen { agenda.refresh() }
+        // Opened where it was hidden, or closed there.
+        if !presence.isEmpty { updatePresence() }
+        if notch.isOpen { agenda.refresh() } else { services.mirror.stop() }
         awaySince = nil
         insideSince = nil
     }
@@ -425,7 +526,7 @@ final class NotchController {
     private func updateKeys() {
         let tap = MediaKeyTap.shared
         let settings = AppSettings.shared
-        guard settings.notchHUD || (settings.keyboardLightEnabled && KeyboardBacklight.isAvailable) else {
+        guard !isAway || hudOnly, settings.notchHUD || (settings.keyboardLightEnabled && KeyboardBacklight.isAvailable) else {
             if tap.isInstalled { tap.uninstall() }
             return
         }
@@ -471,7 +572,7 @@ final class NotchController {
     /// Listens to the sound only while the option is on and music plays.
     private func updateAudio() {
         let reactor = AudioReactor.shared
-        let wanted = AppSettings.shared.notchReactive && model.isPlayingNow && ScreenActivity.shared.isAwake
+        let wanted = AppSettings.shared.notchReactive && model.isPlayingNow && ScreenActivity.shared.isAwake && !isAway
         if wanted, !reactor.isRunning, reactor.failure == nil {
             reactor.start()
         } else if !wanted, reactor.isRunning {
@@ -597,7 +698,7 @@ final class NotchController {
         let width = layout.body.width + layout.ear * 2
         // A floating island that rests hidden is not under the menu bar: it is
         // reached from the top edge of the screen, in a strip as wide as its zone.
-        if layout.kind == .idle, geo.isIsland, geo.restsHidden {
+        if layout.kind == .idle, geo.isIsland, layout.body.height == 0 {
             let strip = max(geo.menuBar, 8)
             return CGRect(
                 x: frame.midX - geo.notch.width / 2 - padding, y: frame.maxY - strip,
@@ -616,6 +717,6 @@ final class NotchController {
     private func displayUnderPointer(padding: CGFloat) -> CGDirectDisplayID? {
         let point = NSEvent.mouseLocation
         let ids = [displayID] + extras.map(\.id)
-        return ids.first { currentZone(padding: padding, display: $0).contains(point) }
+        return ids.first { presence[$0] != .hidden && currentZone(padding: padding, display: $0).contains(point) }
     }
 }

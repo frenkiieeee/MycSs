@@ -110,7 +110,7 @@ final class RemindersModel {
             let list = (reminders ?? []).map { reminder in
                 (
                     id: reminder.calendarItemIdentifier,
-                    title: reminder.title ?? "Sin título",
+                    title: reminder.title ?? tr("Sin título"),
                     due: reminder.dueDateComponents?.date,
                     color: reminder.calendar.cgColor.flatMap { NSColor(cgColor: $0) } ?? NSColor.systemOrange
                 )
@@ -144,7 +144,7 @@ final class RemindersModel {
 
     /// The lists reminders can be written to, and the Mac's default one.
     var lists: [(id: String, title: String)] {
-        if isDemo { return [("inbox", "Recordatorios"), ("shop", "Compra")] }
+        if isDemo { return [("inbox", tr("Recordatorios")), ("shop", tr("Compra"))] }
         guard access == .granted, let store else { return [] }
         return store.calendars(for: .reminder).filter(\.allowsContentModifications).map { ($0.calendarIdentifier, $0.title) }
     }
@@ -161,11 +161,11 @@ final class RemindersModel {
             items.append(ReminderItem(id: UUID().uuidString, title: title, due: due, color: .systemPurple))
             return nil
         }
-        guard access == .granted else { return "Falta el permiso de recordatorios" }
+        guard access == .granted else { return tr("Falta el permiso de recordatorios") }
         let store = self.store ?? EKEventStore()
         self.store = store
         guard let list = store.calendar(withIdentifier: listID) ?? store.defaultCalendarForNewReminders()
-        else { return "No hay una lista por defecto" }
+        else { return tr("No hay una lista por defecto") }
         let reminder = EKReminder(eventStore: store)
         reminder.calendar = list
         reminder.title = title
@@ -197,10 +197,10 @@ final class RemindersModel {
     private static func demoItems() -> [ReminderItem] {
         let now = Date()
         return [
-            ReminderItem(id: "r1", title: "Enviar la factura", due: now.addingTimeInterval(-3600), color: .systemRed),
-            ReminderItem(id: "r2", title: "Comprar pan", due: now.addingTimeInterval(2 * 3600), color: .systemOrange),
-            ReminderItem(id: "r3", title: "Llamar a Marta", due: nil, color: .systemBlue),
-            ReminderItem(id: "r4", title: "Revisar el diseño del notch", due: nil, color: .systemYellow),
+            ReminderItem(id: "r1", title: tr("Enviar la factura"), due: now.addingTimeInterval(-3600), color: .systemRed),
+            ReminderItem(id: "r2", title: tr("Comprar pan"), due: now.addingTimeInterval(2 * 3600), color: .systemOrange),
+            ReminderItem(id: "r3", title: tr("Llamar a Marta"), due: nil, color: .systemBlue),
+            ReminderItem(id: "r4", title: tr("Revisar el diseño del notch"), due: nil, color: .systemYellow),
         ]
     }
 }

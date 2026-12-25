@@ -55,7 +55,7 @@ final class ClipboardModel {
                 let trimmed = line.trimmingCharacters(in: .whitespaces)
                 return trimmed.count > 60 ? String(trimmed.prefix(60)) + "…" : trimmed
             case .image(_, let width, let height, _):
-                return "Imagen · \(width) × \(height)"
+                return tr("Imagen · \(width) × \(height)")
             }
         }
     }
@@ -94,7 +94,7 @@ final class ClipboardModel {
     init(demo: Bool = DemoFlags.isDemo) {
         isDemo = demo
         if demo {
-            entries = ["https://github.com/frenkiieeee", "El notch ya muestra el volumen", "swift build -c release"]
+            entries = ["https://github.com/frenkiieeee", tr("El notch ya muestra el volumen"), "swift build -c release"]
                 .map { Entry(text: $0) }
         }
     }

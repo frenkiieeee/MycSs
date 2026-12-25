@@ -29,6 +29,9 @@ final class TimerModel {
     /// Called once when the countdown reaches zero.
     @ObservationIgnored var onFinish: (() -> Void)?
 
+    /// Called when it is stopped by hand.
+    @ObservationIgnored var onReset: (() -> Void)?
+
     @ObservationIgnored private var endDate: Date?
     @ObservationIgnored private var ticker: Timer?
 
@@ -71,6 +74,7 @@ final class TimerModel {
         endDate = nil
         state = .idle
         remaining = total
+        onReset?()
     }
 
     private func resume() {
