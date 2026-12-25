@@ -13,11 +13,18 @@ enum SettingsPreviewSnapshot {
     /// While the pictures are drawn, the previews are not stopped when the renderer
     /// drops them.
     nonisolated(unsafe) static var isRunning = false
+    /// The whole test, also while `isRunning` is off to see the animations: there is no
+    /// settings window, and without one the previews would stand still (spec 027).
+    nonisolated(unsafe) static var isTesting = false
 
     static func run(prefix: String, completion: @escaping () -> Void) {
         isRunning = true
+        isTesting = true
         Task { @MainActor in
-            defer { isRunning = false }
+            defer {
+                isRunning = false
+                isTesting = false
+            }
             let undo = PresetUndo.shared
             let defaults = UserDefaults.standard
             let before = defaults.dictionaryRepresentation()
@@ -89,6 +96,7 @@ enum SettingsPreviewSnapshot {
 
             // Every indicator, at the same value, to judge each look.
             let appSettings = AppSettings.shared
+            let usualHUD = ["notchHUDStyle", "notchHUDNumber"].map { ($0, defaults.object(forKey: $0)) }
             state.show(.volume)
             for hud in AppSettings.NotchHUDStyle.allCases {
                 appSettings.notchHUDStyle = hud
@@ -101,7 +109,9 @@ enum SettingsPreviewSnapshot {
             state.step(0, kind: .volume)
             try? await Task.sleep(nanoseconds: 700_000_000)
             write(NotchPreviewCard(), "\(prefix)-hud-nonumber.png", width: 700)
-            for key in ["notchHUDStyle", "notchHUDNumber"] { UserDefaults.standard.removeObject(forKey: key) }
+            for (key, value) in usualHUD {
+                if let value { defaults.set(value, forKey: key) } else { defaults.removeObject(forKey: key) }
+            }
 
             // A style seen without applying it: the picture changes, the settings do not.
             let viewedBefore = UserDefaults.standard.dictionaryRepresentation().filter { $0.key.hasPrefix("notch") || $0.key.hasPrefix("clock") }

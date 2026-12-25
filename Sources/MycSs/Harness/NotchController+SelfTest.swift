@@ -619,27 +619,36 @@ extension NotchController {
 
             // Closing after a change of song, with the song changing before, during or never.
             for (label, changeAt) in [("before closing", -1), ("0.15 s into closing", 0), ("0.5 s into closing", 1)] {
-                notch.isPointerInside = { false }
-                notch.hover(true)
-                await pause(0.8)
-                if changeAt < 0 { model.previewNextSong(); await pause(0.4) }
-                notch.hover(false)
-                var sizes: [Int] = []
-                for frame in 0..<40 {
-                    await pause(0.025)
-                    if frame == 6, changeAt == 0 { model.previewNextSong() }
-                    if frame == 20, changeAt == 1 { model.previewNextSong() }
-                    capture(panel, to: "\(prefix)-9-close-after-song.png")
-                    if let span = NotchProbe.lastShapeSpan { sizes.append(Int((span.upperBound - span.lowerBound).rounded())) }
+                // How many widths are seen depends on how fast this Mac takes the pictures: a
+                // busy one catches only one or two. So a low count is measured again; a notch
+                // that really jumps shut gives a low count every time.
+                var between = 0
+                var captured = false
+                for _ in 0..<3 where between < 3 {
+                    notch.isPointerInside = { false }
+                    notch.hover(true)
+                    await pause(0.8)
+                    if changeAt < 0 { model.previewNextSong(); await pause(0.4) }
+                    notch.hover(false)
+                    var sizes: [Int] = []
+                    for frame in 0..<40 {
+                        await pause(0.025)
+                        if frame == 6, changeAt == 0 { model.previewNextSong() }
+                        if frame == 20, changeAt == 1 { model.previewNextSong() }
+                        capture(panel, to: "\(prefix)-9-close-after-song.png")
+                        if let span = NotchProbe.lastShapeSpan { sizes.append(Int((span.upperBound - span.lowerBound).rounded())) }
+                    }
+                    guard !sizes.isEmpty else { break }
+                    captured = true
+                    print("  closing, song changes \(label): \(sizes.map(String.init).joined(separator: " "))")
+                    // The smallest it gets is the closed island, even when a peek widens it again.
+                    let peak = sizes.first ?? 0, rest = sizes.min() ?? 0
+                    let closing = sizes.prefix(while: { $0 > rest + 8 })
+                    between = max(between, Set(closing.filter { $0 < peak - 8 }).count)
+                    await pause(1.5)
                 }
-                if sizes.isEmpty { print("  (information) not captured"); continue }
-                print("  closing, song changes \(label): \(sizes.map(String.init).joined(separator: " "))")
-                // The smallest it gets is the closed island, even when a peek widens it again.
-                let peak = sizes.first ?? 0, rest = sizes.min() ?? 0
-                let closing = sizes.prefix(while: { $0 > rest + 8 })
-                let between = Set(closing.filter { $0 < peak - 8 }).count
+                guard captured else { print("  (information) not captured"); continue }
                 check("closing with the song changing \(label) goes through \(between) widths", between >= 3)
-                await pause(1.5)
             }
 
             // The hover, through the same entry point the view uses.

@@ -97,6 +97,39 @@ extension AppDelegate {
             }
         }
 
+        // `--energy closed|open|overlay [seconds]` measures what the app costs (spec 027).
+        if let index = CommandLine.arguments.firstIndex(of: "--energy"),
+           CommandLine.arguments.count > index + 1 {
+            let name = CommandLine.arguments[index + 1]
+            let seconds = CommandLine.arguments.count > index + 2 ? Double(CommandLine.arguments[index + 2]) ?? 12 : 12
+            if name == "overlay" { overlayController.showPresentation() }
+            if name == "open" {
+                // Kept open: the pointer is somewhere else.
+                notchController.holdOpen = true
+                DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
+                    self?.notchController.notch.open(tab: .home)
+                }
+            }
+            let model = overlayController.sharedModel
+            EnergyMeter.run(name, seconds: seconds, detail: {
+                "\(model.isPlayingNow ? "playing" : "not playing"), \(model.track.source.rawValue)"
+            }) { exit(0) }
+        }
+
+        // `--soak [cycles]` (with `--demo`) puts the notch through many turns and checks that
+        // the memory does not grow (spec 027). Two hundred take about a minute; under
+        // eighty, the caches are still filling and the memory says nothing.
+        if let index = CommandLine.arguments.firstIndex(of: "--soak") {
+            guard DemoFlags.isDemo else {
+                print("--soak needs --demo, so it never touches the real player")
+                exit(2)
+            }
+            let cycles = CommandLine.arguments.count > index + 1 ? Int(CommandLine.arguments[index + 1]) ?? 200 : 200
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+                self?.notchController.soak(cycles: max(cycles, 80)) { exit($0 ? 0 : 1) }
+            }
+        }
+
         // `--present` opens the screensaver at once, for checking it.
         if CommandLine.arguments.contains("--present") {
             overlayController.showPresentation()

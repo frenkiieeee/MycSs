@@ -75,7 +75,7 @@ enum NotificationSelfTest {
         insert(id: 7, app: 2, title: "Factura", subtitle: "Proveedor", body: "Adjunto el PDF", age: 2)
         for _ in 0..<40 where received.count < 2 { try? await Task.sleep(nanoseconds: 25_000_000) }
         let delay = Date().timeIntervalSince(sent)
-        check(String(format: "two new notifications arrive at once (%.0f ms, the timer would take up to 3 s)", delay * 1000),
+        check(String(format: "two new notifications arrive at once (%.0f ms, the timer would take up to 10 s)", delay * 1000),
               received.count == 2 && delay < 0.8)
         check("title, body and app are read",
               received.first.map { $0.title == "Marta" && $0.body == "¿Comemos hoy?" && $0.bundleID == "com.apple.MobileSMS" } ?? false)

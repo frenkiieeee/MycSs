@@ -19,7 +19,8 @@ extension SelfTest {
 
     private static func testPlaybackAnchor() {
         print("\n-- The position between readings (spec 020) --")
-        for interval in [0.2, 0.5, 1.5] {
+        // Up to the five seconds of a closed notch (spec 027).
+        for interval in [0.2, 0.5, 1.5, 5] {
             var anchor = PlaybackAnchor()
             let start = Date()
             anchor.set(0, at: start, paused: false)
@@ -40,6 +41,10 @@ extension SelfTest {
         anchor.set(10, at: start, paused: false)
         check020(anchor.observe(13, at: start.addingTimeInterval(1), isPlaying: true) && anchor.position(at: start.addingTimeInterval(1)) == 13,
                  "a jump of two seconds is taken at once")
+        var far = PlaybackAnchor()
+        far.set(10, at: start, paused: false)
+        far.observe(75, at: start.addingTimeInterval(5), isPlaying: true)
+        check020(abs(far.position(at: start.addingTimeInterval(6)) - 76) < 0.001, "and after five seconds without a reading, a jump is put right by the next one")
         anchor.observe(14, at: start.addingTimeInterval(2), isPlaying: false)
         check020(anchor.isPaused && anchor.position(at: start.addingTimeInterval(60)) == 14, "paused, it stays where the player says")
         anchor.observe(14, at: start.addingTimeInterval(60), isPlaying: true)

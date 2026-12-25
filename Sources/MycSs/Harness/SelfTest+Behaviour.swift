@@ -29,6 +29,7 @@ extension SelfTest {
         testSurfaces()
         testPlainScreens()
         await testSync()
+        await testEnergy()
         testNotificationQueue()
         testIslandSettings()
         testQuickAdd()
