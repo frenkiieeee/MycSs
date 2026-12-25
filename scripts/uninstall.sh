@@ -7,8 +7,8 @@
 #   ./scripts/uninstall.sh --prefix DIR   where the app is (default /Applications)
 #   ./scripts/uninstall.sh --app-only     remove only the app, keep preferences, cache and logs
 #
-# Removes: the app, its preferences, its cache of lyrics and covers, its logs and
-# the old login agent (if install-agent.sh was ever used). macOS keeps the
+# Removes: the app, its preferences, its note and the history of notifications, its cache of
+# lyrics and covers, its logs and the old login agent (if install-agent.sh was ever used). macOS keeps the
 # permissions it granted; remove them in System Settings > Privacy & Security.
 #
 set -uo pipefail
@@ -30,6 +30,7 @@ BUNDLE_ID="com.mycss.lyrics"
 LIST=(
     "${APP}"
     "${HOME}/Library/Preferences/${BUNDLE_ID}.plist"
+    "${HOME}/Library/Application Support/MycSs"
     "${HOME}/Library/Caches/MycSs"
     "${HOME}/Library/Logs/MycSs.log"
     "${HOME}/Library/Logs/MycSs.err.log"
