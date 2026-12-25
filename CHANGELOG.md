@@ -19,6 +19,9 @@ All notable changes to MycSs are listed here. The format follows
   longer searched for lyrics, so their titles are not sent to the lyrics services.
 - With the Low Power Mode of macOS on, the animations run slower and without glows or
   moving blurs.
+- With an app in full screen the notch now **hides at rest** on that display and opens when you
+  point at it; alerts and the volume still show for a moment. Notch, System, "In full screen"
+  brings back the old way (always visible) or hides it completely.
 - The window that creates events and reminders (press the date in the calendar widget) is
   new: type "Lunch with Marta tomorrow 14:00" and the day and time fill in; its own month
   with dots on busy days, calendar, all day, start and end, location, repeat, alert, link
@@ -29,6 +32,25 @@ All notable changes to MycSs are listed here. The format follows
   already set keep their rule; change it in Notch, Avisos, "Dónde se ven".
 
 ### Added
+- **MycSs in English.** The whole app (menus, settings, notch, alerts and permission texts)
+  is now in Spanish and English. It follows the language of the Mac, or the one you pick in
+  General, "Language", and changes at once. The days and months follow it too, and the event
+  panel understands dates in both ("3 de enero", "January 3rd").
+- **Gestures on the notch**: two fingers to the sides over the cover (or over the closed notch)
+  change the song, and up and down move the volume or the brightness. Each one can be
+  changed or turned off in Notch, Music.
+- **A launcher in the notch**: a new tab with up to 16 shortcuts of yours: apps, files,
+  folders, links, your macOS Shortcuts, and four of its own (screenshot, dark mode, lock and
+  keep the Mac awake). Choose and order them in Notch, Launcher, or hide the tab.
+- **Focus**: a new widget with cycles of work and rest (25 and 5 minutes, or yours), the round
+  and how many you did today. While you work the alerts of other apps wait and come together
+  at the break, and it can run a Shortcut of yours when work starts and stops.
+- **Note** and **Mirror**, two more widgets: a note that saves itself, in a file only you can
+  read, and the camera, to see yourself before a call. The camera turns on only when you press
+  it and off when the notch closes; nothing is recorded. The three are off until you turn them
+  on in Notch, Widgets.
+- Apps that hide the notch while they are in front, for games and presentations (Notch,
+  System).
 - "Con batería, dejar que se apague" (General, Pantalla de bloqueo): on battery the display
   sleeps as usual, whatever the mode.
 - "Buscar la letra otra vez" in the menu ("Ajustar esta letra"): forgets what was kept of

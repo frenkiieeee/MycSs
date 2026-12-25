@@ -41,8 +41,14 @@ La letra aparece en grande, **iluminada palabra a palabra** al ritmo de la voz, 
 - **Música a la vista**: portada y visualizador al lado del notch, y el título al cambiar de canción. Pulsa o apunta para abrirlo y controla la reproducción.
 - **Avisos sin ruido**: las notificaciones llegan al notch al instante. Decide app por app si salen en el notch, en el sistema o en los dos, y revisa las últimas en el panel «Avisos», incluso después de reiniciar.
 - **Volumen, brillo y luz del teclado** con indicadores propios, también en la pantalla de bloqueo.
-- **Herramientas**: calendario (crea eventos pulsando la fecha), recordatorios, temporizador que baja bajo el notch, batería y sistema, portapapeles con texto e imágenes, y una estantería para arrastrar archivos.
+- **Gestos**: desliza dos dedos sobre la portada para cambiar de canción, y arriba o abajo para el volumen.
+- **Accesos**: una pestaña con tus apps, archivos, enlaces y Atajos de macOS, y con captura, modo oscuro, bloquear y mantener despierta la Mac.
+- **Modo enfoque**: ciclos de trabajo y descanso que guardan los avisos hasta la pausa.
+- **Herramientas**: calendario (crea eventos pulsando la fecha), recordatorios, temporizador que baja bajo el notch, batería y sistema, portapapeles con texto e imágenes, una nota rápida, un espejo con la cámara y una estantería para arrastrar archivos.
+- **Se aparta cuando toca**: con una app a pantalla completa se esconde hasta que lo señalas, y puedes elegir apps con las que no salga.
 - Funciona en **varias pantallas** y en **Macs sin notch**: allí es una mini isla dinámica dentro de la barra de menús, siempre a la vista, que crece con la música, un aviso o el temporizador (o, si prefieres, pegada arriba como un notch o como una isla flotante bajo la barra).
+
+<img src="Assets/Screenshots/notch-es.png" alt="El notch abierto: música y calendario, accesos, modo enfoque y nota">
 
 ### Tuyo, hasta el último detalle
 
@@ -54,8 +60,9 @@ Fuente, efecto de resaltado, reloj, fondos, animaciones, tamaño y movimiento de
 |---|---|
 | **Letras** | Palabra a palabra, de varias fuentes, con tema de color sacado de la portada |
 | **Reproductores** | Spotify, Apple Music y navegador, con un clic para pasar de uno a otro |
-| **Notch** | Música, avisos, volumen, brillo, luz del teclado, widgets y estantería |
+| **Notch** | Música, avisos, gestos, accesos, enfoque, volumen, brillo, widgets y estantería |
 | **Estilos** | Cuatro de fábrica y los que crees tú, con vista previa |
+| **Idiomas** | Español e inglés, según tu Mac o el que elijas en General |
 | **Privacidad** | Todo en tu Mac, sin cuentas ni análisis de uso |
 | **Coste** | Gratis y de código abierto (MIT) |
 
@@ -130,7 +137,7 @@ open MycSs.app
 ### Actualizar y desinstalar
 
 - Actualizar: `brew upgrade --cask mycss` (o `--greedy-latest` con `mycss@nightly`), o vuelve a ejecutar `install.sh`, o descarga el DMG desde Preferencias > Acerca de (MycSs avisa cuando hay una versión nueva, y «Buscar actualizaciones» lo comprueba cuando quieras). **Tras actualizar, macOS puede pedir de nuevo** Accesibilidad y Acceso total al disco (la app no está notarizada y su firma cambia).
-- Desinstalar: `brew uninstall --cask --zap mycss`, o `./scripts/uninstall.sh`. Quita la app, sus preferencias, la caché y los registros.
+- Desinstalar: `brew uninstall --cask --zap mycss`, o `./scripts/uninstall.sh`. Quita la app, sus preferencias, su nota, la caché y los registros.
 
 ## Permisos
 
@@ -144,6 +151,7 @@ MycSs pide cada permiso **solo cuando lo necesita** y funciona sin los opcionale
 | Acceso total al disco | Ver las notificaciones de otras apps en el notch | Si lo activas en Notch > Avisos. Opcional |
 | Calendarios | Eventos del widget de calendario | Al abrir ese widget. Opcional |
 | Recordatorios | Widget de recordatorios | Al abrir ese widget. Opcional |
+| Cámara | Widget «Espejo» | Al pulsarlo por primera vez. Opcional |
 | Audio del sistema | Visualizador que sigue el ritmo real | Si activas «seguir el ritmo». Opcional |
 
 ## Privacidad
@@ -155,7 +163,7 @@ Todo ocurre en tu Mac. Lo único que sale es:
 - Con el navegador activado, el **icono de la página** que suena se descarga de esa misma web, sin cookies. De una pestaña solo se busca letra si la página dice el artista (los sitios de música lo hacen); el título de cualquier otra página no sale de tu Mac.
 - La comprobación de versión: una vez al día y cuando pulsas «Buscar actualizaciones» (una consulta a la API pública de GitHub, sin datos tuyos). La diaria se apaga en Preferencias > Acerca de.
 
-No hay análisis de uso, cuentas ni conexiones en segundo plano. Los eventos, recordatorios y notificaciones se leen en local y no se envían a ningún sitio.
+No hay análisis de uso, cuentas ni conexiones en segundo plano. Los eventos, recordatorios y notificaciones se leen en local y no se envían a ningún sitio. La nota se guarda en un archivo que solo tú puedes leer, y la cámara del espejo no graba nada.
 
 ## Solución de problemas
 
@@ -182,8 +190,8 @@ No hay análisis de uso, cuentas ni conexiones en segundo plano. Los eventos, re
 ## Hoja de ruta
 
 - Notarización con Developer ID (sin avisos al abrir ni permisos perdidos al actualizar).
-- Capturas y GIFs de la app en este README.
-- Más widgets y más fuentes de letras.
+- Letras, reloj y portada sueltos sobre el escritorio.
+- GIFs de la app en este README.
 
 ## Licencia y créditos
 

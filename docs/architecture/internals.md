@@ -315,6 +315,7 @@ Un solo permiso es imprescindible (Automatización); el resto, solo si activas l
 | Acceso total al disco | Solo con «notificaciones en el notch»: para leer su base de datos |
 | Accesibilidad | Solo con «volumen y brillo en el notch»: para quedarse con esas teclas |
 | Grabación de audio del sistema | Solo con «visualizador con el ritmo real» |
+| Cámara | Solo al pulsar el widget «Espejo»; se apaga al cerrar el notch |
 
 
 ## La pantalla

@@ -7,7 +7,7 @@ Estos documentos son la memoria del proyecto: lo que una persona o un agente nec
 | [brand/](brand/frenkiieeee.md) | Marca Frenkiieeee: paleta, tipografía, mascota, tono |
 | [architecture/](architecture/overview.md) | Cómo está montada la app y [cómo fluyen los datos](architecture/data-flow.md) |
 | [specs/](specs/_template.md) | Un spec por funcionalidad, antes de construirla |
-| [decisions/](decisions/001-applescript-no-mediaremote.md) | Decisiones difíciles de revertir, en formato corto (la [006](decisions/006-versionado-y-distribucion.md) trata de versiones y distribución, la [009](decisions/009-tap-en-el-repositorio.md) del tap de Homebrew y la [010](decisions/010-now-playing-para-music.md) del respaldo de Apple Music) |
+| [decisions/](decisions/001-applescript-no-mediaremote.md) | Decisiones difíciles de revertir, en formato corto (la [006](decisions/006-versionado-y-distribucion.md) trata de versiones y distribución, la [009](decisions/009-tap-en-el-repositorio.md) del tap de Homebrew la [010](decisions/010-now-playing-para-music.md) del respaldo de Apple Music y la [012](decisions/012-idioma-propio.md) de los textos en dos idiomas) |
 | [architecture/internals.md](architecture/internals.md) | Notas técnicas por dentro: lectura de la música, retardo, notch, permisos, trampas |
 | [RELEASING.md](RELEASING.md) | Cómo se publica una versión |
 
@@ -42,6 +42,9 @@ Estos documentos son la memoria del proyecto: lo que una persona o un agente nec
 | 1o | Crear y editar eventos como en Calendario | [025](specs/025-quick-add-calendar.md) |
 | 1p | Aviso de versión nueva | [026](specs/026-update-notice.md) |
 | 1q | Consumo y estabilidad | [027](specs/027-energy-and-stability.md) |
+| 2a | Español e inglés | [028](specs/028-spanish-and-english.md) |
+| 2b | Pantalla completa, apps excluidas y gestos | [029](specs/029-full-screen-and-gestures.md) |
+| 2c | Accesos, modo enfoque, nota y espejo | [030](specs/030-actions-focus-note-mirror.md) |
 | 6 | Notarización con Developer ID | pendiente |
 
 ## Cómo usarlos con agentes
