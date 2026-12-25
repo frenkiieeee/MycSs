@@ -23,6 +23,7 @@ enum SettingKey {
     static let crossFadeSeconds = "crossFadeSeconds"
     static let dismissOnEscapeOrClick = "dismissOnEscapeOrClick"
     static let displayMode = "displayMode"
+    static let displayOffOnBattery = "displayOffOnBattery"
     static let entranceAnimation = "entranceAnimation"
     static let fontName = "fontName"
     static let fontSize = "fontSize"

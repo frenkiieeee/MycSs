@@ -4,9 +4,7 @@ import SwiftUI
 /// Creates one overlay panel per display and shows or hides them according to the
 /// lock state.
 ///
-/// The overlay only exists while the screen is locked. When the Mac is unlocked the
-/// panels are torn down entirely, which also means Spotify polling stops entirely
-/// (see `SyncEngine`).
+/// The panels are made once and kept hidden while the Mac is unlocked.
 @MainActor
 final class LockOverlayController {
 
@@ -29,7 +27,14 @@ final class LockOverlayController {
     }
 
     /// Set only by `show`, `showPreviewWindow` and `hide`.
-    private var overlayShown = false
+    private var overlayShown = false { didSet { if overlayShown != oldValue { onStateChange?() } } }
+
+    /// The lock, the overlay or the screensaver changed: the app's loop has work to do now
+    /// and not at its next turn (spec 027).
+    var onStateChange: (() -> Void)?
+
+    /// Whether any key or movement has to close what is on screen.
+    var closesOnInput: Bool { isPresenting && presentedByIdle }
 
     var isScreenLocked: Bool { lockState.isLocked }
 
@@ -100,17 +105,33 @@ final class LockOverlayController {
             self.handleLockChange(locked)
         }
 
-        NotificationCenter.default.addObserver(
-            forName: NSApplication.didChangeScreenParametersNotification,
-            object: nil,
-            queue: .main
-        ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.rebuild() }
+    }
+
+    /// The displays woke up or changed: every one of them gets its panel, at its size.
+    ///
+    /// The panels that are on the lock screen are kept, not made again: a window created
+    /// while the Mac is locked is not drawn in the lock screen's Space.
+    func displaysReturned(_ why: String) {
+        let before = Set(panels.keys)
+        rebuild()
+        if overlayShown {
+            for (id, panel) in panels where !before.contains(id) {
+                panel.joinsAllSpaces = !isPreview
+                panel.orderFrontRegardless()
+                if !isPreview { SkyLight.shared.elevate(panel) }
+            }
         }
+        if isPresenting { placePresentation() }
+        if before != Set(panels.keys) { Log.line("overlay: \(why), \(panels.count) display(s)") }
     }
 
     private func handleLockChange(_ locked: Bool) {
-        if locked {
+        defer { onStateChange?() }
+        if locked, !AppSettings.shared.overlayEnabled {
+            // The user does not want the lyrics on the lock screen: it is left alone.
+            hidePresentation()
+            Log.line("overlay: locked, and it is turned off in the settings")
+        } else if locked {
             // The lock takes over from the screensaver.
             hidePresentation()
             dismissedWhileLocked = false
@@ -168,8 +189,38 @@ final class LockOverlayController {
     /// notification, so the overlay is placed in the best known Space first and
     /// moved again as soon as the real one appears.
     func tick() {
+        if lockState.isLocked, overlayShown, !isPreview, !AppSettings.shared.overlayEnabled { hide() }
         followLockScreen()
         presentationTick()
+        updatePower()
+    }
+
+    // MARK: - The display
+
+    private var pausedSince: Date?
+    private var lastPowerCheck = Date.distantPast
+
+    /// Holds the display awake or lets it go, by the user's mode, the music and the battery.
+    /// Once a second is enough.
+    func updatePower(now: Bool = false) {
+        guard (overlayShown && !isPreview) || isPresenting else { return }
+        guard now || Date().timeIntervalSince(lastPowerCheck) >= 1 else { return }
+        lastPowerCheck = Date()
+        if model.isPlayingNow { pausedSince = nil } else { pausedSince = pausedSince ?? Date() }
+        let settings = AppSettings.shared
+        let offOnBattery = settings.displayOffOnBattery
+        DisplayPower.apply(DisplayPolicy.hold(
+            settings.displayMode, minutes: settings.sleepAfterMinutes,
+            pausedFor: pausedSince.map { Date().timeIntervalSince($0) } ?? 0,
+            // The battery is only looked at when it matters.
+            onBattery: offOnBattery && PowerWatcher.read()?.onAC == false,
+            offOnBattery: offOnBattery
+        ))
+    }
+
+    private func startPower() {
+        pausedSince = nil
+        updatePower(now: true)
     }
 
     /// Moves the overlay again if the lock screen has created a newer Space.
@@ -182,7 +233,7 @@ final class LockOverlayController {
         // this asks the window server for every window on screen (twice per tick); worse,
         // its "the window is not being drawn" branch presented the hidden panels again,
         // so their lyrics views rendered all day with nothing to show.
-        guard lockState.isLocked, !isPreview, !dismissedWhileLocked else { return }
+        guard lockState.isLocked, overlayShown, !isPreview, !dismissedWhileLocked else { return }
 
         var moved = false
         for panel in panels.values {
@@ -232,7 +283,7 @@ final class LockOverlayController {
     // MARK: - Screensaver
 
     /// Whether the lyrics are on screen as a screensaver.
-    private(set) var isPresenting = false
+    private(set) var isPresenting = false { didSet { if isPresenting != oldValue { onStateChange?() } } }
     private var presentedAt: Date?
     private var lastIdleCheck: Date = .distantPast
     private var idleCheckInFlight = false
@@ -265,12 +316,30 @@ final class LockOverlayController {
     /// everything. It does not read the keyboard beyond Escape.
     func showPresentation(byIdle: Bool = false) {
         guard !lockState.isLocked, !isPresenting else { return }
-        isPresenting = true
         presentedByIdle = byIdle
         presentedAt = Date()
+        isPresenting = true
+        placePresentation()
+        Log.line("overlay: screensaver shown on \(presentationPanels.count) display(s)")
+        // No password to type here, so the keyboard is not watched.
+        model.start(mode: .presentation)
+        model.setVisible(true)
+        startPower()
+    }
 
-        for screen in NSScreen.screens {
+    /// One panel on every display, at its size; the ones of displays that left go.
+    private func placePresentation() {
+        let screens = NSScreen.screens.filter { $0.displayID != nil }
+        for (id, panel) in presentationPanels where !screens.contains(where: { $0.displayID == id }) {
+            panel.orderOut(nil)
+            presentationPanels[id] = nil
+        }
+        for screen in screens {
             guard let id = screen.displayID else { continue }
+            if let panel = presentationPanels[id] {
+                panel.setFrame(screen.frame, display: true)
+                continue
+            }
             let panel = makePanel(displayID: id)
             panel.joinsAllSpaces = false
             panel.isPresentation = true
@@ -278,11 +347,6 @@ final class LockOverlayController {
             panel.orderFrontRegardless()
             presentationPanels[id] = panel
         }
-        Log.line("overlay: screensaver shown on \(presentationPanels.count) display(s)")
-        // No password to type here, so the keyboard is not watched.
-        model.start(mode: .presentation)
-        model.setVisible(true)
-        DisplayPower.apply(AppSettings.shared.powerMode)
     }
 
     func hidePresentation() {
@@ -403,8 +467,8 @@ final class LockOverlayController {
         model.start(mode: .lock)
         model.setVisible(true)
         Log.line("overlay: lock screen content: track '\(model.track.title)', \(model.lyrics?.lines.count ?? 0) lyric lines, lyrics not found: \(model.lyricsNotFound)")
-        // Keep the display awake so the lyrics stay visible.
-        DisplayPower.apply(AppSettings.shared.powerMode)
+        // Keep the display awake so the lyrics stay visible, as the user chose.
+        startPower()
     }
 
     /// Shows the overlay as an ordinary window, without touching the Spaces.

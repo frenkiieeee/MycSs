@@ -48,6 +48,9 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
         self.window = window
     }
 
+    /// Whether some part of the window can be seen, so its previews have a reason to move.
+    var isOnScreen: Bool { window?.occlusionState.contains(.visible) ?? false }
+
     func windowWillClose(_ notification: Notification) {
         window = nil
     }
@@ -545,10 +548,13 @@ struct GeneralSettingsPage: View {
                     }
                 }
 
+                Toggle("Con batería, dejar que se apague", isOn: $settings.displayOffOnBattery)
+
                 Text("""
-                En modo «mantener», la pantalla queda encendida mostrando las \
-                letras. En modo «apagar», el sistema la apaga pasado el tiempo \
-                indicado. Esto vale también para las letras en pantalla completa.
+                «Mientras suene música» deja que la pantalla se apague como siempre a \
+                los 2 minutos de pausar. «Mantener» la deja encendida sin límite y \
+                «apagar», hasta el tiempo indicado. Vale también para las letras en \
+                pantalla completa.
                 """)
                 .font(.callout)
                 .foregroundStyle(.secondary)

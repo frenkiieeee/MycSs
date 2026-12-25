@@ -7,7 +7,8 @@ import IOKit.pwr_mgt
 /// otherwise dim and sleep the display according to the Energy Saver settings,
 /// and the lyrics would disappear.
 ///
-/// Two modes are supported, and neither needs privileges:
+/// Two kinds of hold are supported, and neither needs privileges (`DisplayPolicy` decides
+/// which one, or none, for the user's mode):
 ///
 /// - **keep**: a `PreventUserIdleDisplaySleep` assertion with no timeout, held
 ///   while the overlay is up and released when it goes away.
@@ -34,9 +35,10 @@ enum DisplayPower {
 
     /// Starts holding the display awake, or lets it sleep after a timeout.
     ///
-    /// - Parameter mode: the desired behaviour.
-    static func apply(_ mode: Mode) {
+    /// - Parameter mode: the desired behaviour, or `nil` to let the system decide.
+    static func apply(_ mode: Mode?) {
         guard mode != currentMode else { return }
+        guard let mode else { return release() }
         release()
 
         var properties: [String: Any] = [
@@ -78,5 +80,25 @@ enum DisplayPower {
         assertionID = 0
         currentMode = nil
         Log.line("power: assertion released")
+    }
+}
+
+/// Whether the display is held awake while the lyrics are on screen (spec 027).
+enum DisplayPolicy {
+
+    /// How long the music has to be stopped before the display is let go.
+    static let pauseLimit: TimeInterval = 120
+
+    /// - Parameter pausedFor: seconds since the music stopped; 0 while it plays.
+    static func hold(
+        _ mode: AppSettings.DisplayMode, minutes: Int,
+        pausedFor: TimeInterval, onBattery: Bool, offOnBattery: Bool
+    ) -> DisplayPower.Mode? {
+        if onBattery, offOnBattery { return nil }
+        switch mode {
+        case .whilePlaying: return pausedFor < pauseLimit ? .keepAwake : nil
+        case .keepAwake: return .keepAwake
+        case .sleepAfterMinutes: return .sleepAfter(minutes: minutes)
+        }
     }
 }

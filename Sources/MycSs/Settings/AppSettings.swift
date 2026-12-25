@@ -28,6 +28,8 @@ final class AppSettings {
 
     /// How the display behaves while the overlay is showing.
     enum DisplayMode: String, CaseIterable {
+        /// Awake while music plays; a while after it stops, the system decides (spec 027).
+        case whilePlaying
         /// Never let the display sleep.
         case keepAwake
         /// Let the display sleep after the configured number of minutes.
@@ -35,6 +37,7 @@ final class AppSettings {
 
         var title: String {
             switch self {
+            case .whilePlaying: return "Encendida mientras suene música"
             case .keepAwake: return "Mantener la pantalla encendida"
             case .sleepAfterMinutes: return "Apagar la pantalla después de un tiempo"
             }
@@ -50,8 +53,8 @@ final class AppSettings {
     /// The display behaviour.
     var displayMode: DisplayMode {
         get {
-            let raw = defaults.string(forKey: SettingKey.displayMode) ?? DisplayMode.keepAwake.rawValue
-            return DisplayMode(rawValue: raw) ?? .keepAwake
+            let raw = defaults.string(forKey: SettingKey.displayMode) ?? ""
+            return DisplayMode(rawValue: raw) ?? .whilePlaying
         }
         set { defaults.set(newValue.rawValue, forKey: SettingKey.displayMode) }
     }
@@ -65,14 +68,10 @@ final class AppSettings {
         set { defaults.set(newValue, forKey: SettingKey.sleepAfterMinutes) }
     }
 
-    /// The power mode to apply while the overlay is up.
-    var powerMode: DisplayPower.Mode {
-        switch displayMode {
-        case .keepAwake:
-            return .keepAwake
-        case .sleepAfterMinutes:
-            return .sleepAfter(minutes: sleepAfterMinutes)
-        }
+    /// On battery the display is never held awake, whatever the mode says.
+    var displayOffOnBattery: Bool {
+        get { defaults.object(forKey: SettingKey.displayOffOnBattery) as? Bool ?? false }
+        set { defaults.set(newValue, forKey: SettingKey.displayOffOnBattery) }
     }
 
     // MARK: - Player

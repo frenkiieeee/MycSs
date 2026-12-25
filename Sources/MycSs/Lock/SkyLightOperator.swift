@@ -177,6 +177,19 @@ final class SkyLight {
     /// Remembers the spaces of the current session.
     func rememberSpaces() {
         spacesBeforeLock = Set(allSpaces().map { $0.0 })
+        look = LockLook()
+        lookedSpace = nil
+    }
+
+    /// When to ask for the windows of the lock screen again, and what the last answer was.
+    private var look = LockLook()
+    private var lookedSpace: UInt64?
+
+    /// `lockScreenSpace()`, asked for only when it can have changed (spec 027): it goes over
+    /// every window of the Mac, and the lock is followed a dozen times a second.
+    private func recentLockScreenSpace() -> UInt64? {
+        if look.isDue(spaces: Set(allSpaces().map { $0.0 }), now: Date()) { lookedSpace = lockScreenSpace() }
+        return lookedSpace
     }
 
     /// The lock screen's Space, if it is a new one.
@@ -353,7 +366,7 @@ final class SkyLight {
         guard windowNumber != 0 else { return false }
 
         // The Space the lock screen's own windows are in, when it is known.
-        if let space = lockScreenSpace(), space != currentLockSpace {
+        if let space = recentLockScreenSpace(), space != currentLockSpace {
             addWindows(conn, space, [windowNumber] as CFArray, 7)
             setWindowLevel(window)
             present(window, in: space)
@@ -555,5 +568,31 @@ final class SkyLight {
             pinnedSpace = 0
             Log.line("skylight: the notch's space destroyed")
         }
+    }
+}
+
+/// When the lock screen has to be looked for among all the windows (spec 027).
+///
+/// Its Space appears a moment after the lock, and others come and go (the system's volume
+/// indicator, a screenshot): for a while after any change it is looked for every time. Once
+/// nothing changes, once a second is enough.
+struct LockLook {
+    private var spaces: Set<UInt64> = []
+    private var changedAt = Date.distantPast
+    private var lookedAt = Date.distantPast
+
+    static let settling: TimeInterval = 10
+
+    mutating func isDue(spaces now: Set<UInt64>, now date: Date) -> Bool {
+        if now != spaces {
+            spaces = now
+            changedAt = date
+            lookedAt = .distantPast
+        }
+        // The panels of the other displays, in the same turn, share the answer.
+        let pause = date.timeIntervalSince(changedAt) < Self.settling ? 0.04 : 1
+        guard date.timeIntervalSince(lookedAt) >= pause else { return false }
+        lookedAt = date
+        return true
     }
 }
