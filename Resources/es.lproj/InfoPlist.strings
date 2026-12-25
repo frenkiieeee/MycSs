@@ -1,0 +1,8 @@
+/* What macOS shows when it asks for a permission, in Spanish. The English is in build-app.sh. */
+"NSAppleEventsUsageDescription" = "MycSs lee la canción y el punto en que va en Spotify, Apple Music y tu navegador para mostrar la letra a tiempo.";
+"NSCalendarsFullAccessUsageDescription" = "MycSs muestra tus próximos eventos en el notch. Solo los lee en tu Mac.";
+"NSCalendarsUsageDescription" = "MycSs muestra tus próximos eventos en el notch. Solo los lee en tu Mac.";
+"NSAudioCaptureUsageDescription" = "MycSs escucha el sonido de tu Mac solo para que las barras del notch sigan el ritmo. No graba ni envía nada.";
+"NSRemindersFullAccessUsageDescription" = "MycSs muestra tus recordatorios pendientes en el notch y te deja tacharlos. Solo los lee en tu Mac.";
+"NSRemindersUsageDescription" = "MycSs muestra tus recordatorios pendientes en el notch y te deja tacharlos. Solo los lee en tu Mac.";
+"NSCameraUsageDescription" = "MycSs te enseña la cámara en el notch, como un espejo, solo mientras la miras. No graba ni envía nada.";

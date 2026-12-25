@@ -1,0 +1,748 @@
+/* The English texts of MycSs (spec 028).
+   Left, the Spanish text as it is in the code, inside tr("..."); right, the English one.
+   %@ stands for a value; to change their order, number them: %2$@ ... %1$@.
+   "text#context" is for a Spanish text that needs two in English.
+   scripts/check-strings.py says what is missing and what is no longer used. */
+
+/* App/AppDelegate.swift */
+"Bloqueada" = "Locked";
+"Desbloqueada" = "Unlocked";
+"Overlay en pantalla de bloqueo" = "Lock screen overlay";
+"Pantalla" = "Display";
+"Reproductor" = "Player";
+"Pasar al siguiente" = "Go to the next one";
+"Letras" = "Lyrics";
+"Ajustar esta letra" = "Adjust these lyrics";
+"Esta canción: sin ajuste" = "This song: no adjustment";
+"Esta canción: %@ s" = "This song: %@ s";
+"Adelantar 0,25 s" = "0.25 s earlier";
+"Atrasar 0,25 s" = "0.25 s later";
+"Quitar el ajuste" = "Remove the adjustment";
+"Buscar la letra otra vez" = "Search for the lyrics again";
+"Abrir el notch" = "Open the notch";
+"Vista previa (sin bloquear)" = "Preview (without locking)";
+"Preferencias…" = "Settings…";
+"Actualizar a la %@…" = "Update to %@…";
+"Buscar actualizaciones…" = "Check for updates…";
+"Salir" = "Quit";
+
+/* App/SettingsView.swift */
+"Idioma" = "Language";
+"Los menús, los ajustes y el notch cambian al momento. Los avisos y permisos de macOS, la próxima vez que abras MycSs." = "The menus, the settings and the notch change at once. The alerts and permissions of macOS, the next time you open MycSs.";
+"General" = "General";
+"Estilos" = "Styles";
+"Notch" = "Notch";
+"Reloj" = "Clock";
+"Apariencia" = "Appearance";
+"Acerca de" = "About";
+"Salir de MycSs" = "Quit MycSs";
+"Fuente" = "Font";
+"Buscar fuente" = "Search fonts";
+"Tipo de letra" = "Typeface";
+"Tamaño" = "Size";
+"Vista previa" = "Preview";
+"Así se van a ver las letras" = "The lyrics look like this";
+"Resaltado" = "Highlight";
+"Efecto" = "Effect";
+"«Línea completa» marca la línea que se está cantando completa, sin seguir palabra por palabra. «Palabra a palabra» ilumina la palabra exacta. «Palabra destacada» además agranda la palabra que se está cantando." = "“Whole line” lights the line being sung all at once, without following each word. “Word by word” lights the exact word. “Featured word” also makes the word being sung bigger.";
+"Profundidad" = "Depth";
+"Reducir y desenfocar las líneas lejanas, como Apple Music" = "Shrink and blur the distant lines, like Apple Music";
+"Timing de las palabras" = "Word timing";
+"Distribución" = "Distribution";
+"«Proporcional a la letra» reparte el tiempo según el tamaño de cada palabra, y las pausas quedan vacías: la letra termina de iluminarse cuando termina de cantarse, en vez de avanzar lento durante el silencio." = "“In proportion to the letters” shares out the time by the size of each word and leaves the pauses empty: the lyrics finish lighting up when the singing ends, instead of creeping through the silence.";
+"Sincronía" = "Sync";
+"Adelantar o atrasar la letra" = "Move the lyrics earlier or later";
+"Sin ajuste" = "No adjustment";
+"Olvidar los ajustes por canción" = "Forget the adjustments of each song";
+"En positivo la letra va antes. Sirve si tus auriculares o altavoces suenan con retraso. Para una sola canción, usa «Ajustar esta letra» en el menú de MycSs." = "A positive value brings the lyrics forward. Useful when your headphones or speakers play late. For a single song, use “Adjust these lyrics” in the MycSs menu.";
+"Cambio de canción" = "Song change";
+"Animación" = "Animation";
+"Duración" = "Duration";
+"Al pasar a otra canción, la letra vieja sale, la portada nueva entra sobre la anterior, el título cambia y la letra nueva entra desde abajo. Si una de las dos no tiene letra, la portada se mueve al centro o vuelve a su sitio sin cortes. Usa «Cambiar canción» en la vista previa para verlo, y «Con letra» y «Sin letra» para ver cada caso." = "When the song changes, the old lyrics leave, the new cover comes in over the old one, the title changes and the new lyrics arrive from below. If one of the two has no lyrics, the cover moves to the middle or back to its place without a cut. Use “Change song” in the preview to see it, and “With lyrics” and “Without lyrics” for each case.";
+"Fondo" = "Background";
+"Estilo" = "Style";
+"Usar los colores del álbum" = "Use the album's colors";
+"Con esta opción apagada se usa un color fijo en lugar del que viene de la portada." = "With this off, a fixed color is used instead of the one from the cover.";
+"Velocidad" = "Speed";
+"Transición entre canciones" = "Transition between songs";
+"Volumen y brillo en el bloqueo" = "Volume and brightness on the lock screen";
+"Mostrar el indicador al cambiar el volumen o el brillo" = "Show the indicator when the volume or the brightness changes";
+"Sale arriba a la derecha solo con la pantalla bloqueada (con el notch y su indicador activados, y el permiso de Accesibilidad), con el mismo estilo y número que en el notch. Prueba cada animación con «Probar volumen» en la vista previa." = "It shows at the top right, only while the screen is locked (with the notch and its indicator on, and the Accessibility permission), in the same style and with the same number as in the notch. Try each animation with “Try indicator” in the preview.";
+"Aparición" = "Entrance";
+"Entrada" = "Entrance";
+"Define cómo aparece la app sobre la pantalla de bloqueo, para que no salte de golpe." = "How the app comes in over the lock screen, so it does not appear all at once.";
+"Contenido" = "Content";
+"Mostrar el reloj" = "Show the clock";
+"Mostrar la portada del álbum" = "Show the album cover";
+"Mostrar título y artista" = "Show title and artist";
+"Mostrar el reproductor (anterior, pausa, siguiente y progreso)" = "Show the player (previous, pause, next and progress)";
+"Centrar la portada cuando la canción no tiene letra" = "Center the cover when the song has no lyrics";
+"Portada a la derecha y letra a la izquierda" = "Cover on the right, lyrics on the left";
+"Tamaño de la portada" = "Cover size";
+"Seguir a" = "Follow";
+"En «Automático» MycSs sigue al reproductor que esté sonando, y se queda con el mismo mientras siga sonando. Con varios a la vez, el icono de la portada en el notch (o «Reproductor» en el menú) pasa al siguiente. macOS pide permiso la primera vez que lee cada uno." = "On “Automatic”, MycSs follows the player that is playing, and stays with it for as long as it plays. With several at once, the icon on the cover in the notch (or “Player” in the menu) goes to the next one. macOS asks for permission the first time each one is read.";
+"Incluir el navegador en «Automático»" = "Include the browser in “Automatic”";
+"Portadas" = "Covers";
+"Borrar las guardadas" = "Delete the saved ones";
+"Letras en pantalla completa" = "Full screen lyrics";
+"Atajo de teclado" = "Keyboard shortcut";
+"Abrir solas tras" = "Open by themselves after";
+"Nunca" = "Never";
+"%@ min sin usar la Mac" = "%@ min without using the Mac";
+"Salir con Esc o con un clic fuera de las letras" = "Leave with Esc or a click outside the lyrics";
+"Funciona como un salvapantallas: las letras cubren el escritorio. Se abren con el atajo o desde el menú de la barra, en «Letras», y se cierran con Esc, con un clic fuera de las letras o con el mismo atajo. Si se abren solas por inactividad, se cierran con cualquier tecla o movimiento del ratón. En la pantalla de bloqueo, Esc o un clic fuera de las letras dejan ver la pantalla de bloqueo normal hasta el siguiente bloqueo." = "They work like a screen saver: the lyrics cover the desktop. Open them with the shortcut or from the menu bar, under “Lyrics”, and close them with Esc, a click outside the lyrics or the same shortcut. If they opened by themselves, any key or mouse movement closes them. On the lock screen, Esc or a click outside the lyrics uncovers the normal lock screen until the next time you lock.";
+"Inicio" = "Start";
+"Abrir MycSs al iniciar sesión" = "Open MycSs at login";
+"Restaurar valores" = "Restore defaults";
+"Letras y reloj" = "Lyrics and clock";
+"Todo" = "Everything";
+"Deshacer" = "Undo";
+"Vuelve a los valores de fábrica de la apariencia de las letras, el reloj y el notch. No toca tus estilos guardados, el atajo ni la energía, y «Deshacer» lo deja como estaba." = "Goes back to the original look of the lyrics, the clock and the notch. It leaves your saved styles, the shortcut and the energy settings alone, and “Undo” puts it back as it was.";
+"Pantalla de bloqueo" = "Lock screen";
+"Mostrar letras al bloquear la Mac" = "Show lyrics when the Mac locks";
+"Minutos" = "Minutes";
+"%@ min" = "%@ min";
+"Con batería, dejar que se apague" = "On battery, let it turn off";
+"«Mientras suene música» deja que la pantalla se apague como siempre a los 2 minutos de pausar. «Mantener» la deja encendida sin límite y «apagar», hasta el tiempo indicado. Vale también para las letras en pantalla completa." = "“On while music plays” lets the display turn off as usual 2 minutes after you pause. “Keep the display on” has no limit, and “Turn the display off after a while” waits for the time you set. It also applies to the full screen lyrics.";
+"Estilos de las letras" = "Lyrics styles";
+"Mostrar la fecha" = "Show the date";
+"Alineación" = "Alignment";
+"Ocultar el reloj" = "Hide the clock";
+"Quitar el reloj unos segundos después de abrir las letras" = "Hide the clock a few seconds after the lyrics open";
+"Tiempo antes de quitarlo" = "Time before hiding it";
+"Que vuelva al mover el ratón" = "Bring it back when the mouse moves";
+"Con las letras en pantalla, el reloj se va suavemente tras el tiempo elegido y todo lo demás sube a su sitio. «Repetir» en la vista previa lo enseña. Para no tener reloj nunca, apaga «Mostrar el reloj»." = "With the lyrics on screen, the clock leaves gently after the time you choose and everything else moves up. “Replay” in the preview shows it. To never have a clock, turn off “Show the clock”.";
+"Tipografía" = "Typography";
+"Familia" = "Family";
+"Grosor" = "Weight";
+"Color" = "Color";
+"Versión %@" = "Version %@";
+"Una capa creativa para tu Mac, por Frenkiieeee." = "A creative layer for your Mac, by Frenkiieeee.";
+"Permisos de Automatización…" = "Automation permissions…";
+"Abrir el registro" = "Open the log";
+"Buscar actualizaciones" = "Check for updates";
+"Descargar %@" = "Download %@";
+"Ver novedades" = "What's new";
+"Buscar de nuevo" = "Check again";
+"Tienes la última versión." = "You have the latest version.";
+"Hay una versión nueva: %@. Abre el archivo descargado, arrastra MycSs a Aplicaciones, reemplaza y vuelve a abrirla. Si macOS no la deja abrir: Ajustes del Sistema, Privacidad y seguridad, «Abrir igualmente». Con Homebrew: brew upgrade --cask mycss" = "There is a new version: %@. Open the downloaded file, drag MycSs to Applications, replace it and open it again. If macOS will not open it: System Settings, Privacy & Security, “Open Anyway”. With Homebrew: brew upgrade --cask mycss";
+"Avisarme cuando haya una versión nueva" = "Tell me when there is a new version";
+"Última comprobación: %@" = "Last checked: %@";
+"Comprueba una vez al día en GitHub, sin enviar datos tuyos." = "Checks GitHub once a day, without sending any of your data.";
+"Funciona" = "Working";
+"Falta activar JavaScript" = "JavaScript has to be allowed";
+"Falta el permiso" = "Permission missing";
+"Ábrelo y pon algo a sonar" = "Open it and play something";
+"Abrir Automatización…" = "Open Automation…";
+"Cómo activarlo" = "How to turn it on";
+"Cada navegador tiene que dejar que MycSs lea la pestaña que suena. **Chrome, Brave, Edge y Vivaldi:** menú Ver › Opciones para desarrolladores › «Permitir JavaScript desde eventos de Apple». **Safari:** Ajustes › Avanzado › «Mostrar funciones para desarrolladores web» y luego Desarrollo › «Permitir JavaScript desde eventos de Apple». La primera vez macOS pregunta si MycSs puede controlar el navegador. La portada es el icono de la página. **Zen, Firefox y derivados** no necesitan nada: MycSs los lee del control multimedia del sistema (título, artista y botones) y saca el icono de la pestaña de su sesión guardada." = "Each browser has to let MycSs read the tab that is playing. **Chrome, Brave, Edge and Vivaldi:** View menu › Developer › “Allow JavaScript from Apple Events”. **Safari:** Settings › Advanced › “Show features for web developers”, then Develop › “Allow JavaScript from Apple Events”. The first time, macOS asks whether MycSs may control the browser. The cover is the page's icon. **Zen, Firefox and their relatives** need nothing: MycSs reads them from the system's media controls (title, artist and buttons) and takes the tab's icon from their saved session.";
+
+/* App/NotchSettingsPage.swift */
+"Aspecto" = "Look";
+"Música" = "Music";
+"Teclas" = "Keys";
+"Widgets" = "Widgets";
+"Avisos" = "Alerts";
+"Sistema" = "System";
+"Parte" = "Section";
+"Estilos del notch" = "Notch styles";
+"Tamaño y movimiento" = "Size and movement";
+"Tamaño del notch cerrado" = "Size of the closed notch";
+"Tamaño del notch abierto" = "Size of the open notch";
+"Movimiento" = "Movement";
+"Al abrirse" = "When it opens";
+"A los lados, luego abajo" = "Sides first, then down";
+"Canción nueva" = "New song";
+"Ancho hacia los lados" = "Width to the sides";
+"Duración de la animación" = "Length of the animation";
+"Tiempo abierto" = "Time on screen";
+"El notch cerrado solo cambia de ancho (a los lados del hueco) y de tamaño de lo que lleva; el alto es el del hueco de la pantalla. El reproductor ocupa el 60 % del notch abierto y el widget de la derecha el 40 %. «Primero a los lados» ensancha el notch y después lo baja, como el de boring.notch; «Hacia abajo» muestra el título debajo del hueco." = "The closed notch only changes its width (at the sides of the cut-out) and the size of what it holds; its height is that of the cut-out. The player takes 60% of the open notch and the widget on the right 40%. “Sides first” widens the notch and then brings it down, like boring.notch; “Downwards” shows the title under the cut-out.";
+"Formato" = "Format";
+"Editando" = "Editing";
+"Isla dinámica" = "Dynamic island";
+"%@ con valores propios" = "%@ with its own values";
+"La isla (pantallas sin notch) copia lo del notch hasta que actives sus propios valores." = "The island (screens without a notch) copies the notch until you give it values of its own.";
+"Superficie" = "Surface";
+"Transparencia" = "Transparency";
+"El cristal teñido toma el color de acento de abajo." = "Tinted glass takes the accent color below.";
+"Esquinas" = "Corners";
+"Color de acento" = "Accent color";
+"Tu color de acento" = "Your accent color";
+"Color de fondo" = "Background color";
+"Degradado" = "Gradient";
+"Segundo color" = "Second color";
+"Borde" = "Border";
+"Resplandor mientras suena música" = "Glow while music plays";
+"Textura" = "Texture";
+"Sombra" = "Shadow";
+"En reposo el notch es siempre negro para fundirse con el recorte: los colores aparecen cuando crece, y se oscurecen lo justo para que el texto se lea." = "At rest the notch is always black, to blend with the cut-out: the colors appear as it grows, darkened just enough for the text to be read.";
+"Portada" = "Cover";
+"Visualizador" = "Visualizer";
+"Al empezar la música" = "When the music starts";
+"A la izquierda" = "On the left";
+"A la derecha" = "On the right";
+"Tamaño del texto" = "Text size";
+"Temporizador" = "Timer";
+"Que siga el ritmo real de la canción" = "Follow the real rhythm of the song";
+"El ritmo real escucha el audio del sistema solo mientras suena música, lo reduce a cinco números y lo descarta: no graba ni envía nada. La primera vez, macOS pide el permiso de grabación de audio del sistema; sin él, las barras usan la animación de siempre." = "The real rhythm listens to the system's audio only while music plays, boils it down to five numbers and throws it away: nothing is recorded or sent. The first time, macOS asks for permission to record system audio; without it, the bars use their usual animation.";
+"Pantallas sin notch" = "Screens without a notch";
+"Forma" = "Shape";
+"En reposo" = "At rest";
+"Ancho de la zona" = "Width of the zone";
+"%@ pt" = "%@ pt";
+"Vale para un Mac sin notch y para otras pantallas. Por defecto es una mini isla redonda dentro de la barra de menús, siempre visible, que crece hacia abajo con la música, un aviso o el temporizador. «Pegada arriba» la deja como un notch, y la isla flotante la baja justo debajo. Si en reposo no se ve nada, la música la hace aparecer; para abrirla, apunta a ella (o al centro del borde de arriba de la pantalla) o elige «Abrir el notch» en el menú de MycSs. En «Con un clic», púlsala.\nCon «Sin notch» arriba, la vista previa enseña cómo queda aunque tu Mac tenga recorte." = "For Macs without a notch and for other screens. By default it is a small round island inside the menu bar, always visible, that grows downwards with the music, an alert or the timer. “Hanging from the top” makes it look like a notch, and the floating island sits just below the bar. If nothing shows at rest, the music brings it out; to open it, point at it (or at the middle of the top edge of the screen) or choose “Open the notch” in the MycSs menu. With “On click”, press it.\nWith “Without notch” above, the preview shows how it looks even if your Mac has a cut-out.";
+"Mostrar el notch de MycSs" = "Show the MycSs notch";
+"Pantallas" = "Displays";
+"Con otra pantalla conectada, el notch también sale arriba en el centro, como una píldora. Se abre solo en la pantalla donde pones el puntero." = "With another display connected, the notch also shows there, at the top middle, like a pill. It opens only on the display the pointer is on.";
+"Apertura y cierre" = "Opening and closing";
+"Abrir" = "Open";
+"Esperar antes de abrir" = "Wait before opening";
+"Esperar antes de cerrar" = "Wait before closing";
+"Abrir la bandeja al arrastrar archivos" = "Open the shelf when files are dragged";
+"Mantener los archivos encima" = "Hold the files over it";
+"Zona de arrastre" = "Drag zone";
+"Con «Con un clic» el notch solo se abre al pulsarlo. La bandeja se abre cuando arrastras archivos y los mantienes sobre el notch el tiempo elegido; un clic sostenido o un arrastre de otra cosa ya no la abren." = "With “On click” the notch only opens when it is pressed. The shelf opens when you drag files and hold them over the notch for the time you choose; a long click, or dragging anything else, does not open it.";
+"Portada y visualizador a los lados mientras suena" = "Cover and visualizer at the sides while music plays";
+"Plegar el notch cuando no suena nada" = "Fold the notch when nothing is playing";
+"Mostrar título y artista al cambiar de canción" = "Show title and artist when the song changes";
+"Volumen y brillo" = "Volume and brightness";
+"Mostrar el volumen y el brillo en el notch" = "Show the volume and the brightness in the notch";
+"Indicador" = "Indicator";
+"Número" = "Number";
+"Movimiento del valor" = "Movement of the value";
+"Entrada y salida" = "Coming and going";
+"La barra, el deslizador, el anillo y el número viajan de un valor al siguiente con un muelle, sin saltos: «Cuenta paso a paso» pasa por cada número, «Dígitos que ruedan» los hace girar y «Oculto» quita el número. Prueba los cambios con los botones + y − de la vista previa, en «Volumen», «Brillo» o «Teclado»." = "The bar, the slider, the ring and the number travel from one value to the next on a spring, without jumps: “Counts step by step” goes through every number, “Rolling digits” spins them and “Hidden” removes the number. Try the changes with the + and − buttons of the preview, in “Volume”, “Brightness” or “Keyboard”.";
+"Accesibilidad" = "Accessibility";
+"Concedida" = "Granted";
+"Pedir permiso…" = "Ask for permission…";
+"Mostrar MycSs en el Finder" = "Show MycSs in the Finder";
+"Reparar el permiso" = "Repair the permission";
+"**1.** Pulsa «Pedir permiso…»: macOS enseña un aviso y abre Accesibilidad. **2.** Activa MycSs en la lista; si no aparece, arrastra ahí la app con «Mostrar MycSs en el Finder». **3.** Si aparece activada pero aquí sigue «Falta el permiso», es una entrada de una versión anterior con otra firma: «Reparar el permiso» borra solo la entrada de MycSs y vuelve a pedirla." = "**1.** Press “Ask for permission…”: macOS shows a notice and opens Accessibility. **2.** Turn MycSs on in the list; if it is not there, drag the app in with “Show MycSs in the Finder”. **3.** If it is on but this still says “Permission missing”, the entry belongs to an older version with another signature: “Repair the permission” deletes only the MycSs entry and asks again.";
+"Para dibujar el volumen y el brillo en el notch, MycSs tiene que quedarse con esas teclas, y eso necesita Accesibilidad. **Sin el permiso solo sale el indicador del sistema**, para que nunca aparezcan los dos a la vez. Con el notch abierto, el valor sale en la cabecera, junto a la pestaña." = "To draw the volume and the brightness in the notch, MycSs has to take those keys, and that needs Accessibility. **Without the permission only the system's own indicator shows**, so the two never appear at once. With the notch open, the value shows in its header, next to the tab.";
+"Luz del teclado" = "Keyboard light";
+"Subir y bajar la luz del teclado con un atajo" = "Raise and lower the keyboard light with a shortcut";
+"Subir" = "Raise";
+"Bajar" = "Lower";
+"Restaurar ⌥F2 y ⌥F1" = "Restore ⌥F2 and ⌥F1";
+"Accesibilidad concedida" = "Accessibility granted";
+"Falta Accesibilidad" = "Accessibility missing";
+"Este Mac no tiene luz de teclado que MycSs pueda mover." = "This Mac has no keyboard light that MycSs can control.";
+"Por defecto, **⌥F2** sube la luz y **⌥F1** la baja, en pasos de 1/16, y el cambio sale en el notch con el mismo indicador del volumen y el brillo (su estilo, número y animación son los de arriba; en el bloqueo, la animación que elijas en «Apariencia»). Pulsa un atajo y teclea otro para cambiarlo; con las teclas de brillo vale también. Mientras esté activo, ⌥F1 y ⌥F2 ya no abren los ajustes de Pantallas. Necesita Accesibilidad, igual que el volumen y el brillo, y el notch encendido." = "By default, **⌥F2** raises the light and **⌥F1** lowers it, in steps of 1/16, and the change shows in the notch with the same indicator as the volume and the brightness (its style, number and animation are the ones above; on the lock screen, the animation you choose in “Appearance”). Press a shortcut and type another one to change it; the brightness keys work too. While it is on, ⌥F1 and ⌥F2 no longer open the Displays settings. It needs Accessibility, like the volume and the brightness, and the notch turned on.";
+"Widgets de la derecha" = "Widgets on the right";
+"Avisos del Mac" = "Alerts from the Mac";
+"Al conectar o desconectar el cargador" = "When the charger is connected or disconnected";
+"Al conectar o desconectar auriculares y altavoces Bluetooth" = "When Bluetooth headphones and speakers connect or disconnect";
+"Al cambiar la salida de audio" = "When the audio output changes";
+"Cuando queda poca batería en el Mac (20 y 10 %)" = "When the Mac's battery is low (20 and 10%)";
+"Cuando queda poca batería en los auriculares" = "When the headphones' battery is low";
+"Ratones, teclados y trackpads" = "Mice, keyboards and trackpads";
+"Discos externos" = "External disks";
+"Pantallas externas" = "External displays";
+"Sin internet y de vuelta" = "Internet lost and back";
+"Micrófono en uso" = "Microphone in use";
+"El notch avisa con una animación: «Cargando» con el porcentaje y el tiempo que falta, y los AirPods con su modelo y la batería de cada auricular y del estuche. No hace falta ningún permiso. Estos avisos no se guardan en «Avisos»." = "The notch tells you with an animation: “Charging” with the percentage and the time left, and AirPods with their model and the battery of each earbud and the case. No permission is needed. These are not kept in “Alerts”.";
+"Notificaciones en el notch" = "Notifications in the notch";
+"Mostrar las notificaciones de otras apps" = "Show the notifications of other apps";
+"Acceso total al disco" = "Full Disk Access";
+"Concedido" = "Granted";
+"No se encuentra la base de datos" = "The database was not found";
+"Comprobando…" = "Checking…";
+"Conceder…" = "Grant…";
+"Cómo conceder el permiso" = "How to grant the permission";
+"«Conceder…» abre Acceso total al disco y enseña MycSs en el Finder (su ruta queda copiada). Pulsa **+** bajo la lista, elige MycSs (o arrástrala, o usa ⇧⌘G y pega la ruta) y activa su interruptor. El estado de arriba cambia solo." = "“Grant…” opens Full Disk Access and shows MycSs in the Finder (its path is copied). Press **+** under the list, choose MycSs (or drag it in, or press ⇧⌘G and paste the path) and turn its switch on. The state above changes by itself.";
+"Tiempo en el notch" = "Time in the notch";
+"Mostrar el contenido" = "Show the content";
+"Historial en el notch abierto" = "History in the open notch";
+"Recordar el historial al reiniciar" = "Keep the history after a restart";
+"Salen en el notch en cuanto llegan. Si llegan varias a la vez, esperan su turno (con «+N») y las de la misma app se cuentan. Apuntar una con el ratón detiene la cola y un clic abre la app y la quita del historial. Sin el contenido, solo se ve qué app avisa. El historial guarda las últimas 50 en un archivo tuyo (solo lo lee tu usuario); apagar el interruptor lo borra." = "They show in the notch as soon as they arrive. If several come at once they wait their turn (with “+N”) and those of one app are counted. Pointing at one stops the queue, and a click opens the app and takes it out of the history. Without the content, only the app is named. The history keeps the last 50 in a file of yours (only your user can read it); turning it off deletes it.";
+"Dónde se ven" = "Where they show";
+"Para las apps nuevas" = "For new apps";
+"Falta para «Solo notch»" = "Missing for “Notch only”";
+"Las apps aparecerán aquí cuando manden notificaciones." = "Apps will appear here once they send notifications.";
+"**Solo notch** cierra el aviso lateral de macOS en cuanto la notificación sale en el notch, mientras MycSs está activo (experimental: también la quita del Centro de notificaciones). Con Accesibilidad es la regla de las apps nuevas, para no ver cada aviso dos veces. **Solo sistema** deja la app fuera del notch. Cambia una app y las demás siguen la regla de las apps nuevas." = "**Notch only** closes the macOS banner as soon as the notification shows in the notch, while MycSs is running (experimental: it also takes it out of Notification Center). With Accessibility it is the rule for new apps, so you do not see everything twice. **System only** keeps the app out of the notch. Change one app and the rest keep following the rule for new apps.";
+"Barra de menú" = "Menu bar";
+"Ocultar el icono de MycSs mientras el notch está activo" = "Hide the MycSs icon while the notch is on";
+"Con el notch encendido, el engranaje de su esquina abre estos ajustes, y volver a abrir MycSs desde el Finder o Spotlight también. Si apagas el notch, el icono vuelve solo para que no te quedes sin acceso." = "With the notch on, the gear in its corner opens these settings, and so does opening MycSs again from the Finder or Spotlight. If you turn the notch off, the icon comes back by itself so you are never locked out.";
+
+/* App/SettingsPreview.swift */
+"Viendo «%@» sin aplicar" = "Trying “%@” without applying it";
+"Aplicar" = "Apply";
+"Volver a lo mío" = "Back to mine";
+"Letra" = "Lyrics";
+"Con letra" = "With lyrics";
+"Sin letra" = "Without lyrics";
+"Reproducción" = "Playback";
+"Suena" = "Playing";
+"Pausa" = "Paused";
+"Cambiar canción" = "Change song";
+"Probar indicador" = "Try indicator";
+"Repetir" = "Repeat";
+"Ver la entrada" = "See the entrance";
+"Vista previa en vivo, con una canción de muestra" = "Live preview, with a sample song";
+"Cerrado" = "Closed";
+"Abierto" = "Open";
+"Volumen" = "Volume";
+"Brillo" = "Brightness";
+"Teclado" = "Keyboard";
+"Aviso" = "Alert";
+"¿Comemos hoy? Te espero en la plaza" = "Lunch today? I'll wait for you in the square";
+"Con notch" = "With notch";
+"Sin notch" = "Without notch";
+"Cómo se ve en una pantalla con notch o sin él" = "How it looks on a screen with a notch or without one";
+"Momento" = "Moment";
+"Bajar o subir para ver el indicador" = "Lower or raise to see the indicator";
+
+/* App/StyleListSection.swift */
+"Deshacer el último cambio de estilo" = "Undo the last change of style";
+"Nombre del estilo nuevo" = "Name of the new style";
+"Guardar los ajustes actuales" = "Save the current settings";
+"Toca un estilo para verlo en la vista previa sin aplicarlo; «Aplicar» lo deja puesto." = "Press a style to see it in the preview without applying it; “Apply” makes it yours.";
+"Un estilo guarda a la vez el fondo, la letra, el reloj, el reproductor y la entrada. Ajusta lo que quieras en Letras, Reloj y Apariencia, ponle un nombre y guárdalo: queda en la lista para aplicarlo cuando quieras." = "A style keeps the background, the lyrics, the clock, the player and the entrance together. Set what you like in Lyrics, Clock and Appearance, give it a name and save it: it stays in the list for whenever you want it.";
+"Un estilo del notch guarda tamaño, movimiento, indicadores, color, portada y widgets. Ajústalos aquí abajo, ponle un nombre y guárdalo." = "A notch style keeps size, movement, indicators, color, cover and widgets. Set them below, give it a name and save it.";
+"Nombre" = "Name";
+"Guardar el nombre" = "Save the name";
+"Actualizar con los ajustes actuales" = "Update with the current settings";
+"Cancelar" = "Cancel";
+"Editar" = "Edit";
+"Borrar" = "Delete";
+"En uso" = "In use";
+"EN USO" = "IN USE";
+"MODIFICADO" = "MODIFIED";
+
+/* Settings/AppSettings+Behaviour.swift */
+"Al pasar el puntero" = "When the pointer passes over";
+"Con un clic" = "On click";
+"Solo sobre el notch" = "Only over the notch";
+"Normal" = "Normal";
+"Amplia" = "Wide";
+"Notch y sistema" = "Notch and system";
+"Solo notch" = "Notch only";
+"Solo sistema" = "System only";
+
+/* Settings/AppSettings+Clock.swift */
+"Ultrafina" = "Ultra light";
+"Fina" = "Thin";
+"Ligera" = "Light";
+"Media" = "Medium";
+"Seminegrita" = "Semibold";
+"Negrita" = "Bold";
+"Extranegrita" = "Heavy";
+"Black" = "Black";
+"Blanco" = "White";
+"Cristal" = "Glass";
+"Color del álbum" = "Album color";
+"Amarillo MycSs" = "MycSs yellow";
+"Centrado" = "Centered";
+
+/* Settings/AppSettings+Lyrics.swift */
+"Línea completa" = "Whole line";
+"Palabra a palabra" = "Word by word";
+"Palabra destacada" = "Featured word";
+"Proporcional a la longitud" = "In proportion to the length";
+"Proporcional a la letra" = "In proportion to the letters";
+"Aparecer suave" = "Fade in gently";
+"Caer desde arriba" = "Drop from above";
+"Subir desde abajo" = "Rise from below";
+"Sin animación" = "No animation";
+"Fundido" = "Fade";
+"Deslizar" = "Slide";
+"Cinematográfica" = "Cinematic";
+"Deslizar desde arriba" = "Slide from above";
+"Crecer" = "Grow";
+"Rebote" = "Bounce";
+"Caída con rebote" = "Drop with a bounce";
+"Desenfoque" = "Blur";
+
+/* Settings/AppSettings+Notch.swift */
+"Suave" = "Smooth";
+"Elástica" = "Bouncy";
+"Rápida" = "Quick";
+"Lenta" = "Slow";
+"A la vez" = "All at once";
+"Primero a los lados, luego hacia abajo" = "Sides first, then downwards";
+"Gota" = "Drop";
+"Desplegar" = "Unfold";
+"Hacia los lados" = "To the sides";
+"Hacia abajo" = "Downwards";
+"Solo la pantalla de la Mac" = "Only the Mac's own display";
+"Todas las pantallas" = "All displays";
+"Barras" = "Bars";
+"Onda" = "Wave";
+"Puntos" = "Dots";
+"Espejo" = "Mirror";
+"Onda rellena" = "Filled wave";
+"Latido" = "Beat";
+"Partículas" = "Particles";
+"Ninguno" = "None";
+"Barra" = "Bar";
+"Deslizador" = "Slider";
+"Anillo" = "Ring";
+"Segmentos" = "Segments";
+"Solo el número" = "Number only";
+"Cuenta paso a paso" = "Counts step by step";
+"Dígitos que ruedan" = "Rolling digits";
+"Fijo" = "Fixed";
+"Oculto" = "Hidden";
+"Elástico" = "Elastic";
+"Deslizante" = "Gliding";
+"Crece desde el notch" = "Grows from the notch";
+"Desliza desde arriba" = "Slides from above";
+"Ámbar" = "Amber";
+"Cielo" = "Sky";
+"Rosa" = "Rose";
+"Propio" = "Custom";
+"Mini isla en la barra" = "Small island in the bar";
+"Pegada arriba, como un notch" = "Hanging from the top, like a notch";
+"Isla flotante bajo la barra" = "Floating island below the bar";
+"No se ve nada" = "Nothing shows";
+"Siempre visible" = "Always visible";
+"Sólida" = "Solid";
+"Cristal teñido" = "Tinted glass";
+"Cuatro botones" = "Four buttons";
+"Regla que se arrastra" = "A ruler to drag";
+"Cuadrada" = "Square";
+"Disco que gira" = "Spinning disc";
+"Vinilo con brazo" = "Vinyl with its arm";
+"Casete" = "Cassette";
+"Caer y rodar" = "Drop and roll";
+"Destello" = "Flash";
+"Ninguna" = "None";
+"Calendario" = "Calendar";
+"Recordatorios" = "Reminders";
+"Batería y sistema" = "Battery & system";
+"Portapapeles" = "Clipboard";
+"Notificaciones" = "Notifications";
+
+/* Settings/AppSettings+NotchLayers.swift */
+"Del álbum" = "From the album";
+"Dos colores" = "Two colors";
+"Fino" = "Thin";
+"Grueso, del color de acento" = "Thick, in the accent color";
+"Neón" = "Neon";
+"Grano" = "Grain";
+"Líneas" = "Lines";
+"La de siempre" = "The usual one";
+"Marcada" = "Strong";
+"Tiempo que falta" = "Time left";
+"Título" = "Title";
+"Hora" = "Time";
+"Batería" = "Battery";
+"Nada" = "Nothing";
+
+/* Settings/AppSettings.swift */
+"Encendida mientras suene música" = "On while music plays";
+"Mantener la pantalla encendida" = "Keep the display on";
+"Apagar la pantalla después de un tiempo" = "Turn the display off after a while";
+
+/* Settings/StyleLibrary.swift */
+"Estilo propio" = "Your own style";
+
+/* Settings/SystemFonts.swift */
+"SF Pro (sistema)" = "SF Pro (system)";
+
+/* Settings/StylePresets.swift */
+"Music" = "Music";
+"Clásico" = "Classic";
+"Minimal" = "Minimal";
+"Portada difuminada de fondo, reloj de cristal y líneas con profundidad, como Apple Music." = "Blurred cover behind, a glass clock and lines with depth, like Apple Music.";
+"Reloj grande en amarillo MycSs, resplandor de color y la mascota." = "A large clock in MycSs yellow, a glow of color and the mascot.";
+"El aspecto original: reloj fino, resplandor y líneas planas." = "The original look: a thin clock, a glow and flat lines.";
+"Solo la portada y la letra: sin reloj ni reproductor." = "Only the cover and the lyrics: no clock and no player.";
+"Sobrio" = "Sober";
+"Vistoso" = "Showy";
+"Rápido" = "Quick";
+"Isla" = "Island";
+"Retro" = "Retro";
+"Aurora" = "Aurora";
+"Se abre de golpe, cubierta cuadrada, barras blancas y solo el número al cambiar el volumen." = "Opens at once, square cover, white bars and only the number when the volume changes.";
+"Elástica, a los lados primero, disco que gira, onda del color del álbum y anillo de volumen." = "Bouncy, sides first, a spinning disc, a wave in the album's color and a volume ring.";
+"Respuesta inmediata, puntos amarillos y deslizador de volumen." = "Answers at once, yellow dots and a volume slider.";
+"Cristal que deja ver lo de detrás, borde de luz, acento blanco y rebote suave." = "Glass that lets you see what is behind, a rim of light, a white accent and a soft bounce.";
+"Borde de neón rosa, resplandor, latido y apertura en zoom." = "A pink neon border, a glow, a beat and a zoom to open.";
+"Casete, grano, ámbar y la cinta corriendo." = "Cassette, grain, amber and the tape running.";
+"Degradado del álbum, partículas, CD y apertura que se despliega." = "The album's gradient, particles, a CD and a notch that unfolds.";
+"Cristal teñido de ámbar, esquinas grandes, anillo de volumen y temporizador de regla." = "Amber tinted glass, large corners, a volume ring and the ruler for the timer.";
+
+/* Notch/AgendaModel.swift */
+"Trabajo" = "Work";
+"Personal" = "Personal";
+"Sin título" = "Untitled";
+"Demo" = "Demo";
+"Falta el permiso del calendario" = "The calendar permission is missing";
+"El evento ya no está" = "The event is no longer there";
+"No hay un calendario por defecto" = "There is no default calendar";
+"Revisión de diseño" = "Design review";
+"Comida con Marta" = "Lunch with Marta";
+"Entrega de MycSs" = "MycSs delivery";
+"Proyectos" = "Projects";
+
+/* Notch/Calendar/EventDraft.swift */
+"No se repite" = "Does not repeat";
+"Cada día" = "Every day";
+"Cada semana" = "Every week";
+"Cada dos semanas" = "Every two weeks";
+"Cada mes" = "Every month";
+"Cada año" = "Every year";
+"Sin aviso" = "No alert";
+"A la hora" = "At the time";
+"5 min antes" = "5 min before";
+"15 min antes" = "15 min before";
+"30 min antes" = "30 min before";
+"1 h antes" = "1 h before";
+"1 día antes" = "1 day before";
+
+/* Notch/Calendar/QuickAddView.swift */
+"Editar evento" = "Edit event";
+"Tipo" = "Type";
+"Comida con Marta mañana 14:00" = "Lunch with Marta tomorrow 14:00";
+"Comprar pan mañana 9:00" = "Buy bread tomorrow 9:00";
+"Confirmar borrado" = "Confirm deletion";
+"Eliminar" = "Delete";
+"Guardar" = "Save";
+"Crear" = "Create";
+"Todo el día" = "All day";
+"Hasta" = "Until";
+"Fin" = "End";
+"Con hora" = "With a time";
+"Se solapa con «%@»" = "Overlaps with “%@”";
+"Se solapa con %@ eventos" = "Overlaps with %@ events";
+"Más opciones" = "More options";
+"Lugar" = "Place";
+"Enlace" = "Link";
+"Notas" = "Notes";
+"Lista" = "List";
+"Prioridad" = "Priority";
+"Baja" = "Low";
+"Alta" = "High";
+
+/* Notch/NotchController.swift */
+"Se acabó el tiempo" = "Time is up";
+"Nueva versión %@" = "New version %@";
+"Pulsa para actualizar" = "Press to update";
+
+/* Notch/NotchShelfPage.swift */
+"Suelta archivos aquí" = "Drop files here";
+
+/* Notch/NotchWidgets.swift */
+"Borrar el historial" = "Delete the history";
+"Copiado" = "Copied";
+"Limpiar el portapapeles guardado" = "Clear the saved clipboard";
+"Sin eventos" = "No events";
+"Permitir el calendario" = "Allow the calendar";
+"Activar en Ajustes" = "Turn on in Settings";
+"Solo desde MycSs.app" = "Only from MycSs.app";
+"Todo hecho. Nada pendiente" = "All done. Nothing pending";
+"Permitir recordatorios" = "Allow reminders";
+"¡Listo!" = "Done!";
+"min" = "min";
+"Sin batería" = "No battery";
+"Cargando" = "Charging";
+"Conectado" = "Connected";
+"Con batería" = "On battery";
+"%@ h %@ min" = "%@ h %@ min";
+"Cargando · %@" = "Charging · %@";
+"Quedan %@" = "%@ left";
+"Lo que copies aparecerá aquí" = "What you copy will appear here";
+"Activa las notificaciones en Ajustes › Notch › Avisos" = "Turn notifications on in Settings › Notch › Alerts";
+"Las notificaciones que lleguen aparecerán aquí" = "The notifications that arrive will appear here";
+
+/* Notch/Notifications/NotchNotification.swift */
+"%@ avisos de %@" = "%@ notifications from %@";
+"Nueva notificación" = "New notification";
+
+/* Notch/Notifications/NotificationsModel.swift */
+"¿Comemos hoy?" = "Lunch today?";
+"Factura de noviembre" = "November invoice";
+"Adjunto el PDF" = "The PDF is attached";
+"Examen a las 13:25" = "Exam at 13:25";
+"En 1 hora" = "In 1 hour";
+
+/* Notch/OpenNotch.swift */
+"No suena nada ahora mismo" = "Nothing is playing right now";
+"Pasar al siguiente reproductor" = "Go to the next player";
+"Reproducción aleatoria" = "Shuffle";
+
+/* Notch/PlayerSwitch.swift */
+"Navegador" = "Browser";
+
+/* Notch/QuickAdd.swift */
+"Evento" = "Event";
+"Recordatorio" = "Reminder";
+"Escribe un título" = "Write a title";
+
+/* Notch/SystemEvents/BluetoothAccessory.swift */
+"Izq. %@ %" = "Left %@%";
+"Der. %@ %" = "Right %@%";
+"Estuche %@ %" = "Case %@%";
+"Batería %@ %" = "Battery %@%";
+"AirPods (2.ª gen.)" = "AirPods (2nd gen)";
+"AirPods (3.ª gen.)" = "AirPods (3rd gen)";
+"AirPods (4.ª gen.)" = "AirPods (4th gen)";
+"AirPods 4 con cancelación" = "AirPods 4 with noise cancellation";
+"AirPods Pro (2.ª gen.)" = "AirPods Pro (2nd gen)";
+"AirPods Pro (2.ª gen., USB-C)" = "AirPods Pro (2nd gen, USB-C)";
+"AirPods Pro (3.ª gen.)" = "AirPods Pro (3rd gen)";
+
+/* Notch/SystemEvents/PowerWatcher.swift */
+"Batería cargada" = "Battery charged";
+"Conectado a la corriente" = "Connected to power";
+"Llena en %@" = "Full in %@";
+"Sin cargador" = "No charger";
+"Funcionando con batería" = "Running on battery";
+"Ya puedes desconectarlo" = "You can unplug it now";
+
+/* Notch/SystemEvents/SystemEvent.swift */
+"Batería baja" = "Low battery";
+"Conecta el cargador" = "Connect the charger";
+"Le queda poca batería" = "It is running out of battery";
+"Ratón conectado" = "Mouse connected";
+"Ratón desconectado" = "Mouse disconnected";
+"Teclado conectado" = "Keyboard connected";
+"Teclado desconectado" = "Keyboard disconnected";
+"Trackpad conectado" = "Trackpad connected";
+"Trackpad desconectado" = "Trackpad disconnected";
+"Desconectado" = "Disconnected";
+"Disco conectado" = "Disk connected";
+"Disco expulsado" = "Disk ejected";
+"Expulsado" = "Ejected";
+"Pantalla conectada" = "Display connected";
+"Pantalla desconectada" = "Display disconnected";
+"Conectada" = "Connected";
+"Desconectada" = "Disconnected";
+"Internet recuperado" = "Internet is back";
+"Sin internet" = "No internet";
+"Vuelve a haber conexión" = "The connection is back";
+"Se perdió la conexión" = "The connection was lost";
+"Salida de audio" = "Audio output";
+"Micrófono libre" = "Microphone free";
+"Una app te está escuchando" = "An app is listening to you";
+"Nadie lo está usando" = "Nobody is using it";
+
+/* Notch/SystemEvents/SystemEventsModel.swift */
+"Dejó de estar conectado a este Mac" = "No longer connected to this Mac";
+
+/* Notch/TimerRuler.swift */
+"Iniciar" = "Start";
+
+/* Notch/Widgets/ClipboardModel.swift */
+"Imagen · %@ × %@" = "Image · %@ × %@";
+"El notch ya muestra el volumen" = "The notch now shows the volume";
+
+/* Notch/Widgets/RemindersModel.swift */
+"Compra" = "Shopping";
+"Falta el permiso de recordatorios" = "The reminders permission is missing";
+"No hay una lista por defecto" = "There is no default list";
+"Enviar la factura" = "Send the invoice";
+"Comprar pan" = "Buy bread";
+"Llamar a Marta" = "Call Marta";
+"Revisar el diseño del notch" = "Review the design of the notch";
+
+/* Render/BackgroundView.swift */
+"Gradiente del álbum" = "Album gradient";
+"Resplandor de color" = "Glow of color";
+"Negro" = "Black";
+"Portada difuminada" = "Blurred cover";
+
+/* Render/LyricsView.swift */
+"Sin letras disponibles" = "No lyrics available";
+
+/* Render/PasswordHintView.swift */
+"Ingresa tu contraseña" = "Enter your password";
+
+/* Input/ChordRecorder.swift */
+"Sin atajo" = "No shortcut";
+"Pulsa el atajo…" = "Press the shortcut…";
+
+/* Player/PlayerHub.swift */
+"Automático" = "Automatic";
+
+/* Support/Language.swift */
+"El de la Mac" = "The Mac's own";
+
+/* Support/LaunchAtLogin.swift */
+"Solo funciona con MycSs.app (no con el binario de swift build)." = "It only works with MycSs.app (not with the binary of swift build).";
+"Falta aprobarlo en Ajustes del Sistema > General > Ítems de inicio." = "It has to be approved in System Settings > General > Login Items.";
+"macOS no encuentra la app: muévela a Aplicaciones." = "macOS cannot find the app: move it to Applications.";
+
+/* Support/UpdateChecker.swift */
+"No se pudo comprobar: %@" = "Could not check: %@";
+"La respuesta de GitHub no se entiende." = "GitHub's answer could not be understood.";
+
+/* One Spanish text, two in English */
+"Inicio#sesión" = "Startup";
+"Repetir#reloj" = "Replay";
+
+/* App/NotchSettingsPage+Use.swift, Settings/AppSettings+NotchUse.swift */
+"Gestos" = "Gestures";
+"Dos dedos a los lados" = "Two fingers sideways";
+"Dos dedos arriba y abajo" = "Two fingers up and down";
+"Desliza dos dedos sobre la portada del notch abierto, o sobre el notch cerrado. Hacia la izquierda pasa a la siguiente canción. En el calendario, a los lados se siguen moviendo los días." = "Slide two fingers over the cover in the open notch, or over the closed notch. To the left goes to the next song. Over the calendar, sideways still moves through the days.";
+"Pantalla completa y apps" = "Full screen and apps";
+"En pantalla completa" = "In full screen";
+"Se aplica a la pantalla que tiene la app a pantalla completa. Con «Solo al señalar» no se ve nada en reposo, y los avisos y el volumen salen un momento. Con «Oculto», las teclas de volumen y las notificaciones vuelven a ser las de macOS." = "It applies to the display that has the full screen app. With “Only when pointed at” nothing shows at rest, and the alerts and the volume show for a moment. With “Hidden”, the volume keys and the notifications go back to those of macOS.";
+"Ocultar con estas apps" = "Hide with these apps";
+"Añadir app" = "Add app";
+"Quitar" = "Remove";
+"Mientras una de ellas está delante no hay notch en ninguna pantalla: útil para juegos y presentaciones." = "While one of them is in front there is no notch on any display: useful for games and presentations.";
+"Elegir otra…" = "Choose another…";
+"Visible" = "Visible";
+"Solo al señalar" = "Only when pointed at";
+"Cambiar de canción" = "Change song";
+"Cambiar de reproductor" = "Change player";
+
+/* Spec 030: launcher, focus, note and mirror */
+"Página de accesos" = "Launcher page";
+"Mostrar la pestaña de accesos en el notch" = "Show the launcher tab in the notch";
+"Añadir" = "Add";
+"Caben %@ accesos. Quita uno para añadir otro." = "There is room for %@. Remove one to add another.";
+"Se abren con un clic desde el notch abierto. «Bloquear» y «Modo oscuro» no piden ningún permiso. Los Atajos son los de la app Atajos de tu Mac." = "They open with one click from the open notch. “Lock” and “Dark mode” need no permission. Shortcuts are the ones in your Mac's Shortcuts app.";
+"App" = "App";
+"Archivo o carpeta…" = "File or folder…";
+"Atajo" = "Shortcut";
+"Del Mac" = "From the Mac";
+"Modo enfoque" = "Focus mode";
+"Descanso" = "Break";
+"Descanso largo" = "Long break";
+"Rondas hasta el descanso largo" = "Rounds before the long break";
+"Guardar los avisos mientras trabajo y enseñarlos en el descanso" = "Hold alerts while I work and show them at the break";
+"Atajo al empezar a trabajar" = "Shortcut when work starts";
+"Atajo al descansar o terminar" = "Shortcut at the break or the end";
+"Se empieza desde el widget «Enfoque». macOS no deja que otra app encienda su modo de concentración: crea dos Atajos, uno que lo active y otro que lo desactive, y elígelos aquí." = "Start it from the “Focus” widget. macOS does not let another app turn on its own Focus: create two Shortcuts, one that turns it on and one that turns it off, and choose them here.";
+"Buscando…" = "Searching…";
+"No tienes ningún Atajo" = "You have no Shortcuts";
+"No parece un enlace." = "This does not look like a link.";
+"Accesos" = "Launcher";
+"Los widgets activados se cambian con los iconos de la esquina del notch abierto, y caben %@. El portapapeles está apagado por defecto: guarda lo último que copias (hasta 8 cosas, solo mientras MycSs está abierto) y no lo envía a ningún sitio. Los recordatorios y el calendario piden permiso la primera vez. El espejo pide la cámara, se enciende solo al pulsarlo y no guarda ninguna imagen." = "Switch between the widgets you turn on with the icons in the corner of the open notch; there is room for %@. The clipboard is off by default: it keeps the last things you copy (up to 8, only while MycSs is open) and sends them nowhere. Reminders and the calendar ask for permission the first time. The mirror asks for the camera, turns on only when you press it and keeps no pictures.";
+"Archivo o carpeta" = "File or folder";
+"Captura" = "Screenshot";
+"Modo oscuro" = "Dark mode";
+"Bloquear" = "Lock";
+"Despierta" = "Stay awake";
+"Enfoque" = "Focus";
+"Ciclo terminado" = "Cycle finished";
+"Hoy llevas %@" = "%@ done today";
+"Ronda %@ de %@ · %@ min" = "Round %@ of %@ · %@ min";
+"1 aviso guardado" = "1 alert held";
+"%@ avisos guardados" = "%@ alerts held";
+"Empezar" = "Start";
+"%@ min de trabajo" = "%@ min of work";
+"%@ de descanso, %@ rondas" = "%@ min breaks, %@ rounds";
+"Ronda %@ de %@" = "Round %@ of %@";
+"Pausar o seguir" = "Pause or resume";
+"Pasar al siguiente tramo" = "Go to the next stretch";
+"Terminar" = "End";
+"Hoy: %@" = "Today: %@";
+"No hay cámara" = "No camera";
+"Pulsa para verte" = "Press to see yourself";
+"Llamar al taller" = "Call the garage";
+"Ideas para el vídeo" = "Ideas for the video";
+"Pulsa para escribir…" = "Press to write…";
+"Nota" = "Note";
+"Copiar todo" = "Copy all";
+"Listo" = "Done";
+"Mover arriba" = "Move up";
+"Mover abajo" = "Move down";
+"Calendarios…" = "Calendars…";
+"Recordatorios…" = "Reminders…";
+"Cámara…" = "Camera…";
+"Permisos" = "Permissions";

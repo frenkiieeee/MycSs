@@ -57,6 +57,9 @@ cat > "${CONTENTS}/Info.plist" <<PLIST
     <key>CFBundleDisplayName</key><string>MycSs</string>
     <key>CFBundleIdentifier</key><string>${BUNDLE_ID}</string>
     <key>CFBundleExecutable</key><string>MycSs</string>
+    <!-- Any language that is not here gets the English (spec 028). -->
+    <key>CFBundleDevelopmentRegion</key><string>en</string>
+    <key>CFBundleLocalizations</key><array><string>en</string><string>es</string></array>
     <key>CFBundleIconFile</key><string>AppIcon</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>${VERSION}</string>
@@ -66,8 +69,10 @@ cat > "${CONTENTS}/Info.plist" <<PLIST
     <key>LSUIElement</key><true/>
     <!-- Required for the Apple Events that read the current track from Spotify and Music. -->
     <key>NSAppleEventsUsageDescription</key>
-    <string>MycSs reads the current song and playback position from Spotify and Apple Music so it can show the lyrics in sync.</string>
+    <string>MycSs reads the current song and playback position from Spotify, Apple Music and your browser so it can show the lyrics in sync.</string>
     <!-- The calendar tab of the notch. The permission is only asked when it is opened. -->
+    <key>NSCameraUsageDescription</key>
+    <string>MycSs shows you the camera in the notch, like a mirror, only while you look at it. Nothing is recorded or sent.</string>
     <key>NSCalendarsFullAccessUsageDescription</key>
     <string>MycSs shows your next events in the notch. It only reads them on your Mac.</string>
     <!-- The notch's visualiser, when the user turns on "follow the real rhythm". -->
@@ -85,6 +90,9 @@ cat > "${CONTENTS}/Info.plist" <<PLIST
 PLIST
 
 printf 'APPL????' > "${CONTENTS}/PkgInfo"
+
+# The texts: English for the interface, Spanish for the permissions (spec 028).
+cp -R Resources/en.lproj Resources/es.lproj "${CONTENTS}/Resources/"
 
 # Mascot: a subset of the PNG set goes into the bundle, plus the app icon and the
 # menu bar icon. Assets/Mascot is the source of truth (see docs/brand).
