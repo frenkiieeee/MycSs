@@ -8,6 +8,8 @@ enum NotchTab: String {
     case home
     /// A shelf for files, with AirDrop.
     case shelf
+    /// The user's shortcuts (spec 030).
+    case actions
 }
 
 /// The springs of the notch. One for opening, one for closing, one for the small
@@ -153,6 +155,9 @@ final class NotchModel {
     /// The pointer is on the closed cover, which changes player when pressed: opening
     /// waits, so there is time to press it.
     @ObservationIgnored private var isOverSwitch = false
+
+    /// The displays an app fills, where nothing of the closed notch shows (spec 029).
+    var quietDisplays: Set<CGDirectDisplayID> = []
 
     /// Whether files are being dragged over the shelf.
     var shelfTargeted = false

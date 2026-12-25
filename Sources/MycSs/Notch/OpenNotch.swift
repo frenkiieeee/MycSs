@@ -25,6 +25,9 @@ struct OpenNotch: View {
                 case .shelf:
                     ShelfPage(shelf: services.shelf, notch: notch)
                         .transition(.blurReplace)
+                case .actions:
+                    ActionsPage(actions: services.actions, notch: notch)
+                        .transition(.blurReplace)
                 }
             }
             .animation(NotchMotion.swap, value: notch.tab)
@@ -51,6 +54,7 @@ struct Header: View {
         HStack(spacing: 2) {
             tab(.home, symbol: "house.fill")
             tab(.shelf, symbol: "tray.fill")
+            if AppSettings.shared.notchActionsTab { tab(.actions, symbol: "square.grid.2x2.fill") }
 
             Spacer(minLength: geometry.contentGap)
 
@@ -159,6 +163,8 @@ struct HomePage: View {
         HStack(alignment: .top, spacing: HomeLayout.gap) {
             MusicBlock(notch: notch, model: model, space: space)
                 .frame(width: HomeLayout.musicWidth, alignment: .topLeading)
+                .swipes(services, notch: notch, model: model, display: notch.openDisplay)
+                .probe("music")
             if AppSettings.shared.notchCalendar {
                 WidgetBlock(notch: notch, services: services)
                     .frame(width: HomeLayout.widgetWidth, alignment: .topLeading)
@@ -229,7 +235,7 @@ struct MusicBlock: View {
                 Image(systemName: "music.note")
                     .font(.system(size: 26, weight: .semibold))
                     .foregroundStyle(.white.opacity(0.3))
-                Text("No suena nada ahora mismo")
+                Text(tr("No suena nada ahora mismo"))
                     .font(.system(size: 12.5, weight: .medium))
                     .foregroundStyle(.white.opacity(0.45))
             }
@@ -273,7 +279,7 @@ struct PlayerBadge: View {
                     .contentTransition(.opacity)
             }
             .buttonStyle(NotchPress(scale: 0.85))
-            .help(canSwitch ? "Pasar al siguiente reproductor" : "")
+            .help(canSwitch ? tr("Pasar al siguiente reproductor") : "")
             .probe("playerBadge")
             .animation(NotchMotion.swap, value: canSwitch)
             .animation(NotchMotion.swap, value: model.track.source)
@@ -375,7 +381,7 @@ struct Transport: View {
         }
         .buttonStyle(NotchPress(scale: 0.86))
         .probe(id)
-        .help(id == "shuffle" ? "Reproducción aleatoria" : "Repetir")
+        .help(id == "shuffle" ? tr("Reproducción aleatoria") : tr("Repetir"))
     }
 
     private func button(
