@@ -4,7 +4,7 @@
 
 ```
 Spotify.app
-   │  AppleScript (rápido cada 200 ms, lento una vez por canción)
+   │  avisa al cambiar (PlayerEvents); AppleScript de respaldo cada 0,5 a 5 s según lo que se vea (PollPace)
    ▼
 SpotifySource : PlayerSource
    │  PlayerSnapshot / PlayerTrackMetadata
@@ -19,7 +19,7 @@ OverlayRootView  ◀── AppSettings
 LockOverlayPanel (uno por pantalla)  ◀── LockState (bloqueo/desbloqueo)
 ```
 
-Regla: el sondeo corre siempre, con la Mac desbloqueada también, para que al bloquear la letra ya esté cargada.
+Regla: la lectura corre también con la Mac desbloqueada, para que al bloquear la letra ya esté cargada. Solo para con todas las pantallas apagadas ([spec 027](../specs/027-energy-and-stability.md)).
 
 ## Objetivo
 

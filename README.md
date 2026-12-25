@@ -72,7 +72,7 @@ Fuente, efecto de resaltado, reloj, fondos, animaciones, tamaño y movimiento de
 
 **¿Funciona en mi Mac?** Necesita macOS 15 (Sequoia) o superior. Con notch, se funde con el recorte; sin él (como en los MacBook sin notch o en un monitor externo), es una mini isla dinámica dentro de la barra de menús, siempre visible (puedes dejarla invisible en reposo, pegada arriba o como isla flotante). Para abrirla, apúntala o usa «Abrir el notch» en el menú de MycSs.
 
-**¿Por qué macOS avisa al abrirla?** MycSs aún no está notarizada por Apple. Con Homebrew o `install.sh` no verás el aviso; con el `.dmg`, haz clic derecho > Abrir la primera vez.
+**¿Por qué macOS avisa al abrirla?** MycSs aún no está notarizada por Apple. Con Homebrew o `install.sh` no verás el aviso; con el `.dmg`, la primera vez ve a Ajustes del Sistema > Privacidad y seguridad y pulsa «Abrir igualmente».
 
 **¿Qué pasa con mi privacidad?** Todo ocurre en tu Mac. Solo sale la búsqueda de la letra (título, artista y duración) y, si hace falta, la de la portada. No hay cuentas, análisis de uso ni conexiones en segundo plano. [Más abajo](#privacidad) está el detalle.
 
@@ -114,7 +114,7 @@ Descarga la última versión, comprueba su suma sha256, la copia a `/Application
 
 1. Descarga `MycSs-<versión>.dmg` de la página de [Releases](https://github.com/frenkiieeee/MycSs/releases).
 2. Arrastra **MycSs** a Aplicaciones.
-3. La primera vez, **clic derecho > Abrir > Abrir**: la app no está notarizada por Apple, y por eso macOS avisa. Si dice que está dañada, ejecuta `xattr -dr com.apple.quarantine /Applications/MycSs.app`.
+3. La primera vez, ábrela, cierra el aviso y ve a **Ajustes del Sistema > Privacidad y seguridad > «Abrir igualmente»**: la app no está notarizada por Apple, y por eso macOS avisa. Si dice que está dañada, ejecuta `xattr -dr com.apple.quarantine /Applications/MycSs.app`.
 
 ### Desde el código
 

@@ -146,7 +146,7 @@ ajustes:
 **Notificaciones** (specs [006](../specs/006-notifications.md) y [012](../specs/012-notifications-v2.md)).
 `NotificationsModel` lee (solo lectura) la base donde macOS guarda las notificaciones
 (`NotificationDatabase`) y la vigila con `FileWatcher`: el sistema avisa al escribir en
-`db` o `db-wal` y la notificación llega al notch en unos 50 ms (un temporizador de 3 s
+`db` o `db-wal` y la notificación llega al notch en unos 50 ms (un temporizador de 10 s
 queda de red). Cada app tiene una regla (notch y sistema, solo notch, solo sistema);
 con «Solo notch», `SystemBannerCloser` busca el aviso en el proceso `NotificationCenter`
 por Accesibilidad y pulsa su acción de cerrar (experimental, ver [ADR 003](../decisions/003-notificaciones.md)).
@@ -327,8 +327,11 @@ Lo que sí se puede, y es lo que hace la app, es **no pelear con el sistema**:
 
 | Modo | Qué pasa |
 |---|---|
-| Mantener | Una aserción `PreventUserIdleDisplaySleep` mantiene la pantalla encendida mientras se ve el overlay. |
+| Mientras suene música (por defecto) | Una aserción `PreventUserIdleDisplaySleep` mantiene la pantalla encendida; se suelta a los 2 minutos de pausar y vuelve al sonar. |
+| Mantener | La misma aserción, sin soltarla mientras se ve el overlay. |
 | Apagar tras X min | La misma aserción, pero con timeout: caduca sola y el sistema apaga la pantalla según su propia política. |
+
+Con «Con batería, dejar que se apague» no hay aserción en batería, sea cual sea el modo (`DisplayPolicy`).
 
 ## Cómo aparece
 
@@ -438,13 +441,18 @@ es lo más caro, y no sale en ningún selftest). Reglas que salieron de ahí:
 - **`followLockScreen` solo corre con la Mac bloqueada.** Pide a WindowServer todas las
   ventanas (`CGWindowListCopyWindowInfo(.optionAll)`) y su rama «no se dibuja» volvía a
   presentar los paneles ocultos.
-- **El sondeo del reproductor es adaptativo** (`SyncEngine.setFastPolling`): 5 Hz con las
-  letras en pantalla, 2 Hz con solo el notch y sonando, 0,7 Hz en pausa. Cada lectura es un
-  Apple Event a Spotify o Music, así que también gasta CPU ajena.
-- Las animaciones pequeñas del notch (vinilo, barras) comparten `NotchFrame.interval`
-  (20 fps): cada una despierta la ventana entera del notch.
-- Con el overlay de letras en pantalla el gasto sigue siendo alto (pantalla completa, 60 Hz);
-  es lo siguiente que optimizar.
+- **Reacciona en vez de preguntar** (spec 027): Spotify y Music avisan al cambiar
+  (`PlayerEvents`) y `PollPace` dice cada cuánto leer de respaldo. Cada lectura es un Apple
+  Event, así que también gasta CPU ajena. A un reproductor cerrado no se le pregunta nada.
+- **Los bucles duermen con `Nap`** y se despiertan cuando pasa algo; `ScreenActivity` los
+  para con las pantallas apagadas. No añadas un `Timer` que mire si algo cambió: engánchate
+  al bucle (`Beat`) o a un aviso.
+- **Compara con `--energy` y con instrucciones o energía, no con el % de CPU**: macOS pasa el
+  trabajo a los núcleos lentos y el porcentaje sube sin gastar más.
+- Las animaciones pequeñas del notch (vinilo, barras) son capas con su propio tope de
+  fotogramas (`ScreenActivity.frameRate`): 30 con el notch cerrado, 60 abierto.
+- En las letras, lo que se mueve va con `Apart` en un árbol de vistas propio, y el fondo se
+  pinta pequeño y se amplía (`BackgroundView`).
 
 ## Estructura del código
 
@@ -459,8 +467,8 @@ Sources/MycSs/
 │   └── StyleListSection.swift lista de estilos (propios y de fábrica)
 ├── Lock/                      overlay de la pantalla de bloqueo (SkyLight, un panel por pantalla)
 ├── Player/                    PlayerSource, SpotifySource, AppleMusicSource, BrowserSource, PlayerHub, NowPlaying
-├── Lyrics/                    LRCLIB, NetEase, QQ Music, lyrics.ovh, parser, interpolador, caché HTTP
-├── Sync/SyncEngine.swift      poll y posición interpolada a 60 fps
+├── Lyrics/                    LRCLIB, NetEase, QQ Music, lyrics.ovh, parser, interpolador, letras guardadas (`LyricsStore`)
+├── Sync/                      SyncEngine (posición interpolada) y PollPace (cada cuánto se lee)
 ├── Render/                    pantalla de letras: OverlayRootView, LyricsView, fondo, reloj, tema, demo
 ├── Notch/                     notch: controlador, modelo, vistas (Closed, Open, HUD), widgets, QuickAdd
 │   ├── Notifications/         lector de la base, vigilante de archivos, cerrar el aviso del sistema

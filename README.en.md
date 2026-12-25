@@ -45,7 +45,7 @@ macOS 15 or later, and Spotify or Apple Music. Any Mac: with a notch it merges w
 curl -fsSL https://raw.githubusercontent.com/frenkiieeee/MycSs/main/install.sh | bash
 ```
 
-Or download the `.dmg` from [Releases](https://github.com/frenkiieeee/MycSs/releases), drag MycSs to Applications and, the first time, right click > Open (the app is not notarized). To build from source you only need the Xcode Command Line Tools: `./build-app.sh`.
+Or download the `.dmg` from [Releases](https://github.com/frenkiieeee/MycSs/releases), drag MycSs to Applications and, the first time, open it, dismiss the warning and press System Settings > Privacy & Security > "Open Anyway" (the app is not notarized). To build from source you only need the Xcode Command Line Tools: `./build-app.sh`.
 
 After an update macOS may ask again for Accessibility and Full Disk Access.
 

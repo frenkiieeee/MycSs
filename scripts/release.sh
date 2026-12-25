@@ -69,7 +69,7 @@ Next, by hand:
    git add VERSION CHANGELOG.md
    git commit -m "chore(release): ${VERSION}"
    git tag -a v${VERSION} -m "MycSs ${VERSION}"
-   git push origin main --tags
+   git push origin main v${VERSION}
 The tag makes GitHub build and publish the release, and point the Homebrew cask
 (Casks/mycss.rb) at it. Nothing else to copy.
 DONE

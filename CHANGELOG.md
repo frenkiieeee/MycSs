@@ -7,6 +7,18 @@ All notable changes to MycSs are listed here. The format follows
 ## [Unreleased]
 
 ### Changed
+- **MycSs uses much less of the Mac.** Spotify and Music now tell it when something changes,
+  instead of being asked several times a second, and nothing runs while every display is
+  off. With music and the closed notch it wakes the processor about 4 times a second (it
+  was 16) and uses a third of what it did; the full screen lyrics need between a
+  third and a half less energy and, with the default background, less than half the memory.
+- The display is no longer held awake without limit on the lock screen: the new default,
+  "Encendida mientras suene música", lets it sleep two minutes after the music stops. If you
+  had chosen a mode, it stays as you left it (General, Pantalla de bloqueo).
+- Videos in the browser that do not look like a song (tutorials, trailers, podcasts) are no
+  longer searched for lyrics, so their titles are not sent to the lyrics services.
+- With the Low Power Mode of macOS on, the animations run slower and without glows or
+  moving blurs.
 - The window that creates events and reminders (press the date in the calendar widget) is
   new: type "Lunch with Marta tomorrow 14:00" and the day and time fill in; its own month
   with dots on busy days, calendar, all day, start and end, location, repeat, alert, link
@@ -17,6 +29,10 @@ All notable changes to MycSs are listed here. The format follows
   already set keep their rule; change it in Notch, Avisos, "Dónde se ven".
 
 ### Added
+- "Con batería, dejar que se apague" (General, Pantalla de bloqueo): on battery the display
+  sleeps as usual, whatever the mode.
+- "Buscar la letra otra vez" in the menu ("Ajustar esta letra"): forgets what was kept of
+  the song and asks every service again, also for a video that was not taken for a song.
 - MycSs checks once a day for a new version and says so in the notch and the menu; press it to
   get the download. It never installs by itself, and it can be turned off in About.
 - Press an event in the calendar widget to change or delete it.
@@ -130,6 +146,15 @@ All notable changes to MycSs are listed here. The format follows
   animation (also for songs skipped in a row).
 
 ### Fixed
+- "Mostrar letras al bloquear la Mac" did nothing: turned off, the lyrics showed anyway.
+- The lyrics that were found are kept between launches, as intended. The folder for them was
+  never created, so every launch asked for every song again. Songs without lyrics are also
+  remembered, for a week.
+- The notch and the lyrics are put back in their place when the Mac wakes up and when a
+  display is connected, removed or changed.
+- With two displays of different sizes, the line being sung could sit off its place on one
+  of them.
+- A service that refused to answer was taken for a song without lyrics.
 - The turning record was choppy (20 frames a second). It now turns at the screen's own
   rate, speeds up and coasts to a stop, and with music the closed notch uses a fraction of
   the processor it did.
@@ -160,11 +185,7 @@ All notable changes to MycSs are listed here. The format follows
   clock and background on every tick of the visual clock (they now hold an empty view
   until the lock screen is up), the lock screen follower asked the window server for every
   window twice per tick even when unlocked (and presented the hidden panels again), and the
-  player was read five times a second for nobody. The player is now read often (5 times a
-  second) only while the lyrics are on screen; with the notch alone it is twice a second
-  playing and every second and a half paused. The closed notch's record and bars share
-  one 20 fps clock, its model clock runs at 4 Hz, and the list of open browsers is cached
-  for two seconds.
+  player was read five times a second for nobody.
 - The "Minimal" style left the cover stuck to the top while the lyrics were in the
   middle; without the clock the cover is now centred with them.
 - The open notch no longer shifts when the notifications widget is shown: it is one row
