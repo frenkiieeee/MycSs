@@ -40,6 +40,7 @@ struct SpotifySource: PlayerSource {
 
     let id: NowPlaying.Source = .spotify
 
+    var isAvailable: Bool { RunningApps.shared.contains("com.spotify.client") }
 
     /// The fast script: position, playing state and the track title.
     ///

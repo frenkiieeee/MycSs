@@ -98,6 +98,20 @@ final class PlayerHub: PlayerSource {
 
     // MARK: - PlayerSource
 
+    /// Whether any of the players it would read is open.
+    var isAvailable: Bool { candidateSources().contains(where: \.isAvailable) }
+
+    /// Reads a player, unless it is closed: then it has nothing, and nobody is asked.
+    private func reading(of source: any PlayerSource, completion: @escaping (PlayerSnapshot) -> Void) {
+        // The browser says by itself that none is open, and lets go of what it kept.
+        guard source.isAvailable || source.id == .browser else {
+            source.idle()
+            completion(PlayerSnapshot(isPlaying: false, positionSec: 0, title: "", latency: 0, takenAt: Date()))
+            return
+        }
+        source.readPosition(completion: completion)
+    }
+
     func readPosition(completion: @escaping (PlayerSnapshot) -> Void) {
         let candidates = candidateSources()
         forgetAllBut(candidates.map(\.id))
@@ -106,7 +120,7 @@ final class PlayerHub: PlayerSource {
         if candidates.count == 1 {
             let only = candidates[0]
             setActive(only.id)
-            only.readPosition { [self] snapshot in
+            reading(of: only) { [self] snapshot in
                 note(only.id, title: snapshot.title)
                 var snapshot = snapshot
                 snapshot.source = only.id
@@ -202,7 +216,7 @@ final class PlayerHub: PlayerSource {
             completion(snapshot)
             return
         }
-        candidates[index].readPosition { [self] snapshot in
+        reading(of: candidates[index]) { [self] snapshot in
             read(
                 candidates,
                 index: index + 1,

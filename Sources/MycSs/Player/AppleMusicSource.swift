@@ -22,6 +22,8 @@ struct AppleMusicSource: PlayerSource {
 
     let id: NowPlaying.Source = .appleMusic
 
+    var isAvailable: Bool { RunningApps.shared.contains("com.apple.Music") }
+
     /// State and position are asked **apart from the current track**: since macOS 26
     /// `current track` can fail for a streamed song that is not in the library, and
     /// that must not take the rest of the reading with it. The last value is the

@@ -13,6 +13,9 @@ import Foundation
 /// several times per second. An earlier version asked for everything on every
 /// poll, which cost 50 ms each time and showed up as a lag in the karaoke.
 ///
+/// **How often it reads** depends on what is on screen (`PollPace`): Spotify and Music
+/// say when something changes, and that wakes the loop at once (spec 027).
+///
 /// The interpolation is anchored to the last observed position and advanced by
 /// the elapsed wall time, and re-anchored on every poll. If the polls drift
 /// (because the machine was asleep, or the app was busy), the anchor is
@@ -27,35 +30,42 @@ actor SyncEngine {
         self.source = source
     }
 
-    /// How often the position is sampled from the player while the lyrics are on screen.
-    private let pollInterval: TimeInterval = 0.2
+    /// What is on screen, which says how often the player is read.
+    private var need = PollPace.Need.lyrics
+    private var needSerial = 0
+    private let nap = Nap()
 
-    /// Whether something on screen needs the position several times a second: the lyrics
-    /// of the lock screen, the screensaver. Without it (the notch is all that shows) the
-    /// player is asked far less, which saves the app's work and the player's: every read
-    /// is an Apple Event to Spotify or Music. The position is interpolated between reads
-    /// either way, and a seek or a new song is still noticed within a second.
-    private var wantsFastPolling = true
-    private var lastPoll = Date.distantPast
+    /// - Parameter serial: goes up with every call, so one that arrives late is ignored.
+    func setNeed(_ new: PollPace.Need, serial: Int) {
+        guard serial > needSerial else { return }
+        needSerial = serial
+        let more = new > need
+        need = new
+        // Something that shows the position is coming up: read now, not when it was due.
+        if more { nap.wake() }
+    }
 
-    func setFastPolling(_ fast: Bool) {
-        let wasFast = wantsFastPolling
-        wantsFastPolling = fast
-        // The lyrics are coming up: read now, not at the next wake-up.
-        if fast, !wasFast, pollTask != nil {
-            lastPoll = Date()
-            Task { await poll() }
+    /// The player said that something changed (`PlayerEvents`).
+    func playerChanged() {
+        guard need != .nothing else { return }
+        nap.wake()
+        // It can say so a moment before it answers with the new song.
+        confirmTask?.cancel()
+        confirmTask = Task { [nap] in
+            try? await Task.sleep(nanoseconds: 700_000_000)
+            if !Task.isCancelled { nap.wake() }
         }
     }
 
-    /// The time between two reads right now.
-    private var currentPollInterval: TimeInterval {
-        if wantsFastPolling { return pollInterval }
-        return isPaused ? 1.5 : 0.5
-    }
+    private var confirmTask: Task<Void, Never>?
 
-    private var nowPlaying = NowPlaying()
-    private var lyrics: Lyrics?
+    /// Called, on any thread, when what a frame shows has changed: the song, its lyrics,
+    /// playing or paused, a jump. Between two of these only the clock moves.
+    private var onChange: (@Sendable () -> Void)?
+    func setOnChange(_ body: @escaping @Sendable () -> Void) { onChange = body }
+
+    private var nowPlaying = NowPlaying() { didSet { if nowPlaying != oldValue { onChange?() } } }
+    private var lyrics: Lyrics? { didSet { onChange?() } }
 
     /// The last reading of the position, moved on by the clock.
     private var anchor = PlaybackAnchor()
@@ -78,7 +88,7 @@ actor SyncEngine {
     /// Whether a metadata read is already in flight.
     private var isLoadingTrack = false
     /// Whether the lyrics of the current track are being fetched.
-    private var isLoading = false
+    private var isLoading = false { didSet { if isLoading != oldValue { onChange?() } } }
 
     private var pollTask: Task<Void, Never>?
 
@@ -90,7 +100,7 @@ actor SyncEngine {
     /// True once every source has answered and none had lyrics for the track.
     ///
     /// The overlay uses it to move the cover to the middle of the screen.
-    private(set) var lyricsNotFound = false
+    private(set) var lyricsNotFound = false { didSet { if lyricsNotFound != oldValue { onChange?() } } }
 
     /// The task that fetches the lyrics of the current track.
     private var lyricsTask: Task<Void, Never>?
@@ -156,31 +166,22 @@ actor SyncEngine {
     func start() {
         guard pollTask == nil else { return }
         Log.line("sync: polling started")
-
-        // Read the track straight away.
-        Task { await poll() }
-
+        let nap = nap
         pollTask = Task { [weak self] in
             while !Task.isCancelled {
-                guard let step = await self?.wakeStep else { return }
-                try? await Task.sleep(nanoseconds: UInt64(step * 1_000_000_000))
-                // In the slow mode some wake-ups do not read anything.
-                guard let self, await self.isDueForPoll() else { continue }
-                await self.poll()
+                guard let pause = await self?.turn() else { return }
+                // Joined with other work when it is not urgent.
+                await nap.rest(pause, tolerance: pause * 0.15)
             }
         }
     }
 
-    /// How long the loop sleeps between wake-ups: the poll interval itself while the
-    /// lyrics are on screen, and half a second otherwise, so the loop is not woken
-    /// five times a second to do nothing.
-    private var wakeStep: TimeInterval { wantsFastPolling ? pollInterval : 0.5 }
-
-    private func isDueForPoll() -> Bool {
-        let now = Date()
-        guard now.timeIntervalSince(lastPoll) >= currentPollInterval - 0.05 else { return false }
-        lastPoll = now
-        return true
+    /// One turn of the loop: reads, and says how long to wait for the next one.
+    private func turn() async -> TimeInterval {
+        if need != .nothing { await poll() }
+        return PollPace.interval(
+            need, source: nowPlaying.source, isPaused: isPaused, hasPlayer: source.isAvailable
+        ) ?? 3600
     }
 
     // MARK: - Commands
@@ -194,6 +195,7 @@ actor SyncEngine {
     func perform(_ command: PlayerCommand) {
         // A reading already on its way was taken before this command.
         generation += 1
+        defer { onChange?() }
         switch command {
         case .playPause:
             anchor.setPaused(!isPaused)
@@ -239,7 +241,7 @@ actor SyncEngine {
     }
 
     /// Shuffle and repeat of the player being followed (Spotify and Music).
-    private(set) var modes = PlayModes()
+    private(set) var modes = PlayModes() { didSet { if modes != oldValue { onChange?() } } }
 
     /// Whether the player followed has the switches at all.
     var supportsModes: Bool { nowPlaying.source == .spotify || nowPlaying.source == .appleMusic }
@@ -318,8 +320,11 @@ actor SyncEngine {
         if loadedID.isEmpty { loadedID = snapshot.trackID }
 
         let expected = anchor.position(at: snapshot.takenAt)
+        let wasPaused = isPaused
+        defer { if isPaused != wasPaused { onChange?() } }
         if anchor.observe(snapshot.positionSec, at: snapshot.takenAt, isPlaying: snapshot.isPlaying) {
             Log.line("sync: seek detected (observed \(snapshot.positionSec), expected \(expected))")
+            onChange?()
         }
     }
 
@@ -392,6 +397,37 @@ actor SyncEngine {
             return
         }
 
+        // A tab that plays something else (a tutorial, a trailer) has none either.
+        if !track.looksLikeMusic {
+            Log.line("sync: the tab does not look like a song: no lyrics")
+            lyricsTask?.cancel()
+            isLoading = false
+            lyricsNotFound = true
+            return
+        }
+
+        startLyrics(for: track)
+    }
+
+    /// Looks for the lyrics of the song again, forgetting what was known of it: the user
+    /// says so, also for a tab that did not look like a song.
+    func searchLyricsAgain() async {
+        let track = nowPlaying
+        guard track.hasTrack, !track.isSpotifyNonSong,
+              track.source != .browser || !(track.artist.isEmpty || track.artist == track.siteName)
+        else { return }
+        Log.line("sync: looking for the lyrics of '\(track.title)' again")
+        await LyricsProvider.shared.forget(track.trackKey)
+        await HTTPCache.shared.forgetAll()
+        guard nowPlaying.trackKey == track.trackKey else { return }
+        trackSerial += 1
+        lyrics = nil
+        lyricsNotFound = false
+        isLoading = true
+        startLyrics(for: track)
+    }
+
+    private func startLyrics(for track: NowPlaying) {
         // The lyrics are fetched in a task of their own. Waiting for them here
         // would stop the polling, and with it the position, for as long as the
         // sources take, and a later upgrade (real word timing) would keep it
@@ -414,23 +450,46 @@ actor SyncEngine {
     /// The first answer is shown at once. A later one replaces it only when it
     /// has real word timing and the first did not (`LyricsProvider` decides).
     private func loadLyrics(for track: NowPlaying, serial: Int) async {
+        if LyricsStore.read(track.trackKey) == .nothing {
+            Log.line("sync: '\(track.title)' had no lyrics anywhere a few days ago, not asking again")
+            isLoading = false
+            lyricsNotFound = true
+            return
+        }
+        var failures = await HTTPCache.shared.failures
+        /// Whether every service answered since the last look.
+        func everyoneAnswered() async -> Bool {
+            let now = await HTTPCache.shared.failures
+            defer { failures = now }
+            return now == failures
+        }
+
         var found = await receive(from: LyricsProvider.shared.results(for: track), for: track, serial: serial)
         guard !Task.isCancelled, trackSerial == serial else { return }
         isLoading = false
         guard !found else { return }
 
-        // Nothing found. The overlay moves the cover to the middle, and one more
-        // try is made a little later: the sources fail in bursts (LRCLIB answers
-        // 503 for a minute at a time), and a song that is missing now is often
-        // there a few seconds on.
+        // Nothing found. The overlay moves the cover to the middle, and if some
+        // source did not answer, one more try is made a little later: they fail in
+        // bursts (LRCLIB answers 503 for a minute at a time), and a song that is
+        // missing now is often there a few seconds on.
         lyricsNotFound = true
+        if await everyoneAnswered() {
+            Log.line("sync: nobody has the lyrics of '\(track.title)', remembered for some days")
+            LyricsStore.save(.nothing, for: track.trackKey)
+            return
+        }
         Log.line("sync: no lyrics for '\(track.title)', trying again in 8 s")
 
         try? await Task.sleep(nanoseconds: 8_000_000_000)
         guard !Task.isCancelled, trackSerial == serial else { return }
 
         found = await receive(from: LyricsProvider.shared.results(for: track), for: track, serial: serial)
-        if found { Log.line("sync: the second try found lyrics for '\(track.title)'") }
+        if found {
+            Log.line("sync: the second try found lyrics for '\(track.title)'")
+        } else if await everyoneAnswered(), !Task.isCancelled, trackSerial == serial {
+            LyricsStore.save(.nothing, for: track.trackKey)
+        }
     }
 
     /// Takes the lyrics from the stream as they arrive. Returns whether any did.

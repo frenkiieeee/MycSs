@@ -100,6 +100,9 @@ protocol PlayerSource {
 
     /// The player is not being read any more: let go of what it keeps running.
     func idle()
+
+    /// Whether the player is open. A closed one is not asked anything (spec 027).
+    var isAvailable: Bool { get }
 }
 
 extension PlayerSource {
@@ -107,6 +110,7 @@ extension PlayerSource {
     func send(_ command: PlayerCommand) {}
     func playModes() -> PlayModes? { nil }
     func idle() {}
+    var isAvailable: Bool { true }
     /// The players that had something the last time they were read (only a hub
     /// knows more than one).
     var availableSources: [NowPlaying.Source] { [] }
