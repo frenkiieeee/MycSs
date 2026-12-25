@@ -10,7 +10,8 @@
 # 3. (with --notch) the notch's own click test
 # 4. every relative link in docs/, CLAUDE.md and the READMEs resolves
 # 5. the changelog has notes if the code changed since the last tag
-# 6. VERSION is a semantic version, the shell scripts parse, and no long dash
+# 6. every text of the interface has its English
+# 7. VERSION is a semantic version, the shell scripts parse, and no long dash
 #    (the project writes without it) is left in the code or the docs
 #
 set -uo pipefail
@@ -55,6 +56,11 @@ if [ "${1:-}" = "--notch" ]; then
     echo "$out" | grep -E "FAIL|passed|FAILED"
     if echo "$out" | grep -q "FAIL"; then fail=1; fi
 
+    echo ">> gestures, full screen, launcher, focus, note and mirror"
+    out=$(./.build/debug/MycSs --demo --notch-use-selftest /tmp/mycss-notch-use 2>&1)
+    echo "$out" | grep -E "OK  |FAIL|passed|FAILED"
+    if ! echo "$out" | grep -q "== all passed"; then fail=1; fi
+
     echo ">> settings previews (pictures, and the styles are undone)"
     out=$(./.build/debug/MycSs --demo --settings-snapshot /tmp/mycss-settings 2>&1)
     echo "$out" | grep "settings snapshot"
@@ -88,6 +94,10 @@ if [ -n "$last" ] && ! git diff --quiet "$last" -- Sources && ! python3 scripts/
     echo "   the code changed since $last but [Unreleased] in CHANGELOG.md has no notes (warning)"
 fi
 
+echo ">> texts in Spanish and English"
+./scripts/check-strings.py || fail=1
+plutil -lint -s Resources/*.lproj/*.strings || fail=1
+
 echo ">> version, scripts and style"
 EM=$(printf '\xe2\x80\x94')   # the characters are built here so this file does not contain them
 EN=$(printf '\xe2\x80\x93')
@@ -95,9 +105,9 @@ if ! grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$' VERSION; then echo "  
 for script in build-app.sh install.sh scripts/*.sh; do
     bash -n "$script" || { echo "   syntax error in $script"; fail=1; }
 done
-if grep -rn --include='*.swift' --include='*.md' --include='*.sh' -e "$EM" -e "$EN" Sources docs README.md README.en.md CLAUDE.md CONTRIBUTING.md CHANGELOG.md scripts >/dev/null; then
+if grep -rn --include='*.swift' --include='*.md' --include='*.sh' --include='*.strings' -e "$EM" -e "$EN" Sources Resources docs README.md README.en.md CLAUDE.md CONTRIBUTING.md CHANGELOG.md scripts >/dev/null; then
     echo "   a long dash was found:"
-    grep -rn --include='*.swift' --include='*.md' --include='*.sh' -e "$EM" -e "$EN" Sources docs README.md README.en.md CLAUDE.md CONTRIBUTING.md CHANGELOG.md scripts | head -5
+    grep -rn --include='*.swift' --include='*.md' --include='*.sh' --include='*.strings' -e "$EM" -e "$EN" Sources Resources docs README.md README.en.md CLAUDE.md CONTRIBUTING.md CHANGELOG.md scripts | head -5
     fail=1
 fi
 

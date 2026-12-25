@@ -44,6 +44,9 @@ extension NotchController {
     func snapshot(to path: String, _ shot: Shot) {
         let g = DemoFlags.noNotch ? NotchGeometry.plain() : NotchGeometry(notch: CGSize(width: 185, height: 32))
         let demo = NotchModel()
+        // Choosing a widget is remembered: the picture must not leave it chosen.
+        let widget = AppSettings.shared.notchWidgetSelected
+        defer { AppSettings.shared.notchWidgetSelected = widget }
         switch shot {
         case .closed: break
         case .peek: demo.peek(for: 999)
@@ -666,9 +669,9 @@ extension NotchController {
         }
     }
 
-    /// Sends a trackpad-style horizontal scroll to the window over a control, in
-    /// several small events like two fingers moving.
-    private func scroll(_ id: String, by total: Int32, in panel: NSPanel) async {
+    /// Sends a trackpad-style scroll to the window over a control (to the sides, or up and
+    /// down), in several small events like two fingers moving.
+    func scroll(_ id: String, by total: Int32, vertical: Bool = false, in panel: NSPanel) async {
         guard let frame = NotchProbe.frames[id], let primary = NSScreen.screens.first else {
             print("  (control '\(id)' not found)")
             return
@@ -687,16 +690,18 @@ extension NotchController {
               let catcher = view.hitTest(NSPoint(x: frame.midX, y: view.bounds.height - frame.midY))
                 as? ScrollCatcher.CatcherView
         else {
-            print("  (the calendar does not take scrolls)")
+            print("  ('\(id)' does not take scrolls)")
             return
         }
         let steps: Int32 = 6
         for _ in 0..<steps {
             guard let cg = CGEvent(
                 scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 2,
-                wheel1: 0, wheel2: total / steps, wheel3: 0
+                wheel1: vertical ? total / steps : 0, wheel2: vertical ? 0 : total / steps, wheel3: 0
             ) else { continue }
             cg.location = location
+            // Real events carry their time; a synthetic one says zero.
+            cg.timestamp = clock_gettime_nsec_np(CLOCK_UPTIME_RAW)
             // A synthetic event has no window, so its location is in screen
             // coordinates and the window would route it wrongly; it is handed to
             // the view the window picked.
@@ -718,7 +723,7 @@ extension NotchController {
     }
 
     /// Sends a real mouse click to the window, on a control the view reported.
-    private func click(_ id: String, in panel: NSPanel, at fraction: CGFloat = 0.5) async {
+    func click(_ id: String, in panel: NSPanel, at fraction: CGFloat = 0.5) async {
         guard let frame = NotchProbe.frames[id], let view = panel.contentView else {
             print("  (control '\(id)' not found)")
             return
@@ -749,18 +754,8 @@ extension NotchController {
     /// Captures the window as the window server composes it (so the shape, the
     /// transparency and the frames in the middle of an animation are the real
     /// ones), over a grey background.
-    ///
-    /// The function is looked up at run time: the SDK no longer declares it, but
-    /// it is still there, and a window of the app itself needs no permission.
-    private func capture(_ panel: NSPanel, to path: String) {
-        typealias CaptureFunction = @convention(c) (CGRect, UInt32, UInt32, UInt32) -> Unmanaged<CGImage>?
-        guard let symbol = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "CGWindowListCreateImage") else { return }
-        let function = unsafeBitCast(symbol, to: CaptureFunction.self)
-        // Only this window (1 << 3), ignoring its shadow frame (1 << 0), at full
-        // resolution (1 << 3).
-        guard let shot = function(.null, 1 << 3, UInt32(panel.windowNumber), (1 << 0) | (1 << 3))?
-            .takeRetainedValue()
-        else { return }
+    func capture(_ panel: NSPanel, to path: String) {
+        guard let shot = WindowCapture.image(of: panel) else { return }
 
         NotchProbe.lastShapeSpan = Self.opaqueSpan(of: shot, points: panel.frame.width)
         NotchProbe.lastShapeHeight = Self.opaqueHeight(of: shot, points: panel.frame.height)

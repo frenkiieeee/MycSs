@@ -30,6 +30,8 @@ extension SelfTest {
         testPlainScreens()
         await testSync()
         await testEnergy()
+        testLanguage()
+        testNotchUse()
         testNotificationQueue()
         testIslandSettings()
         testQuickAdd()

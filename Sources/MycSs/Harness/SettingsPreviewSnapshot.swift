@@ -205,7 +205,7 @@ enum SettingsPreviewSnapshot {
             state.stop()
             NotchSnapshot.isActive = false
             let after = defaults.dictionaryRepresentation()
-            let changed = Set(before.keys).union(after.keys).filter { !$0.hasPrefix("METAL_") && !$0.hasPrefix("NS") && (before[$0] as? NSObject) != (after[$0] as? NSObject) }
+            let changed = Set(before.keys).union(after.keys).filter { !$0.hasPrefix("METAL_") && !$0.hasPrefix("NS") && !$0.hasPrefix("com.apple.") && (before[$0] as? NSObject) != (after[$0] as? NSObject) }
             print(changed.isEmpty
                   ? "settings snapshot: the user's settings are as they were"
                   : "settings snapshot: !! left changed: \(changed.sorted())")

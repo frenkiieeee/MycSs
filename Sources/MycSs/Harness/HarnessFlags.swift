@@ -38,6 +38,7 @@ extension AppDelegate {
                 controller?.snapshot(to: "\(prefix)-event-speaker-left.png", .macEvent(.speakerLeft))
                 controller?.snapshot(to: "\(prefix)-open.png", .open(.home))
                 controller?.snapshot(to: "\(prefix)-shelf.png", .open(.shelf))
+                controller?.snapshot(to: "\(prefix)-actions.png", .open(.actions))
                 controller?.snapshot(to: "\(prefix)-hud-volume.png", .hud(volume))
                 controller?.snapshot(to: "\(prefix)-hud-brightness.png",
                                      .hud(NotchHUD(kind: .brightness, value: 0.85)))
@@ -75,6 +76,15 @@ extension AppDelegate {
             }
         }
 
+        // `--settings-pages <prefix>` saves each page of the settings, whole, as a picture.
+        if let index = CommandLine.arguments.firstIndex(of: "--settings-pages"),
+           CommandLine.arguments.count > index + 1 {
+            let prefix = CommandLine.arguments[index + 1]
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                SettingsPagesSnapshot.run(prefix: prefix) { exit(0) }
+            }
+        }
+
         // `--notch-selftest <prefix>` (with `--demo`) shows the real notch window,
         // walks it through its states and clicks its controls with real mouse
         // events, saving a picture of each step.
@@ -87,6 +97,20 @@ extension AppDelegate {
             let prefix = CommandLine.arguments[index + 1]
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
                 self?.notchController.runSelfTest(prefix: prefix) { exit(0) }
+            }
+        }
+
+        // `--notch-use-selftest <prefix>` (with `--demo`) does the same with what specs 029 and
+        // 030 added: the gestures, full screen, the shortcuts page, the focus and the note.
+        if let index = CommandLine.arguments.firstIndex(of: "--notch-use-selftest"),
+           CommandLine.arguments.count > index + 1 {
+            guard DemoFlags.isDemo else {
+                print("--notch-use-selftest needs --demo, so it never touches the real player")
+                exit(2)
+            }
+            let prefix = CommandLine.arguments[index + 1]
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+                self?.notchController.runUseSelfTest(prefix: prefix) { exit(0) }
             }
         }
 
