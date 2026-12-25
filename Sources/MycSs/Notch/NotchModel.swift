@@ -126,7 +126,11 @@ enum NotchMotion {
 @Observable
 final class NotchModel {
 
-    private(set) var isOpen = false
+    private(set) var isOpen = false {
+        didSet { if isOpen != oldValue { onOpenChange?() } }
+    }
+    /// The controller hears it at once, and not at the next turn of the app's loop.
+    @ObservationIgnored var onOpenChange: (() -> Void)?
     var tab: NotchTab = .home
     /// A few seconds wider, with the title and the artist, when the song changes.
     private(set) var isPeeking = false {

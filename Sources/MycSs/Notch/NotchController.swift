@@ -56,10 +56,36 @@ final class NotchController {
     private(set) var isPinned = false
     /// The self test drives the notch itself; the pointer must not interfere.
     var isSelfTesting = false
+    /// The energy measurement keeps the notch open with the pointer elsewhere.
+    var holdOpen = false
+
+    /// Something happened that the app's loop has to see now (spec 027).
+    var onNeedsBeat: (() -> Void)?
+
+    /// Whether the loop has to run fast: the notch is open, or the pointer is on it.
+    var needsFastBeat: Bool {
+        panel != nil && (notch.isOpen || insideSince != nil || dragSince != nil || dragTracker.isDragging)
+    }
+
+    /// Whether a press of the mouse can end up as files on the shelf.
+    var watchesDrags: Bool { panel != nil && AppSettings.shared.notchDragOpen }
 
     init(model: LyricsViewModel) {
         self.model = model
+        notch.onOpenChange = { [weak self] in
+            guard let self else { return }
+            if self.panel != nil { self.syncOpenState() }
+            self.onNeedsBeat?()
+        }
+        dragTracker.onPress = { [weak self] in
+            if self?.watchesDrags == true { self?.onNeedsBeat?() }
+        }
     }
+
+    /// When the things that hang from a setting are looked at again. Once a second at most,
+    /// or at once when a setting changes.
+    private var nextUpkeep = Date.distantPast
+    func settingsChanged() { nextUpkeep = .distantPast }
 
     /// The overlay only gets the indicator while the screen is locked.
     private func setOverlayHUD(_ on: Bool) {
@@ -73,7 +99,8 @@ final class NotchController {
 
     // MARK: - Lifecycle
 
-    /// Called a dozen times a second by the app's timer.
+    /// Called by the app's loop (`Beat`): twice a second at rest, a dozen times when the
+    /// notch is open, and at once when something happens.
     func update(locked: Bool, overlayVisible: Bool) {
         let wanted = (AppSettings.shared.notchEnabled || isSelfTesting) && !locked && !overlayVisible
 
@@ -82,10 +109,14 @@ final class NotchController {
             if panel == nil { enable() }
             syncOpenState()
             if !isSelfTesting { updateListening() }
-            if !isSelfTesting { updateServices() }
-            if !isSelfTesting { syncExtraNotches() }
+            if Date() >= nextUpkeep {
+                nextUpkeep = Date().addingTimeInterval(1)
+                if !isSelfTesting { updateServices() }
+                if !isSelfTesting { syncExtraNotches() }
+                updateKeys()
+            }
+            services.clipboard.checkIfDue()
             updatePeek()
-            updateKeys()
             updateAudio()
             if !isSelfTesting { reconcilePointer() }
         } else {
@@ -93,6 +124,9 @@ final class NotchController {
             // the overlay. Over the desktop (the lyrics as a screensaver) it does not.
             let keepHUD = AppSettings.shared.notchEnabled && AppSettings.shared.notchHUD
                 && AppSettings.shared.lockHUD && locked && !isSelfTesting
+                // The overlay draws it: without the overlay (turned off, or closed with
+                // Escape) the keys go back to the system, which has its own.
+                && overlayVisible
             if panel != nil {
                 Log.line("notch: hiding (locked: \(locked), overlay: \(overlayVisible), enabled: \(AppSettings.shared.notchEnabled))")
                 disable(keepHUD: keepHUD)
@@ -142,10 +176,41 @@ final class NotchController {
         }
     }
 
-    func enable() {
-        // The screen with the notch, or the main one.
-        let screen = NSScreen.screens.first { $0.safeAreaInsets.top > 0 } ?? NSScreen.main
-        guard let screen, let id = screen.displayID else { return }
+    /// The screen with the notch, or the main one.
+    private static var wantedScreen: NSScreen? {
+        NSScreen.screens.first { $0.safeAreaInsets.top > 0 } ?? NSScreen.main
+    }
+
+    /// The displays woke up or changed (spec 027). A window can come back from that on a
+    /// display that is gone, in the wrong place or not drawn at all, so it is made again.
+    func displaysReturned(_ why: String) {
+        guard panel != nil, !isSelfTesting, let screen = Self.wantedScreen else { return }
+        let same = screen.displayID == displayID && screen.frame == screenFrame
+            && notchGeometry(for: screen) == geometry && panel.map(SkyLight.shared.isOnScreen) == true
+        // Changes that leave this screen as it was (another one's brightness, the Dock).
+        if same, why == "the displays changed" {
+            settingsChanged()
+            return
+        }
+        replaceWindows(why)
+    }
+
+    /// Makes the windows of the notch again, with everything else as it is.
+    func replaceWindows(_ why: String) {
+        if notch.isOpen { notch.close(why) }
+        panel?.orderOut(nil)
+        panel?.contentView = nil
+        panel = nil
+        removeExtraNotches()
+        placePanel()
+        settingsChanged()
+        Log.line("notch: made again (\(why)) on display \(displayID)")
+    }
+
+    /// Makes the window of the notch and puts it on its screen. False without a screen.
+    @discardableResult
+    private func placePanel() -> Bool {
+        guard let screen = Self.wantedScreen, let id = screen.displayID else { return false }
         displayID = id
         screenFrame = screen.frame
         geometry = notchGeometry(for: screen)
@@ -158,7 +223,6 @@ final class NotchController {
             height: size.height
         )
         let panel = NotchPanel(frame: frame)
-        agenda.prepare()
         let host = NotchHostingView(rootView: NotchRoot(
             notch: notch, model: model, services: services, geometry: geometry, display: id
         ))
@@ -169,6 +233,14 @@ final class NotchController {
         // Its own Space, so it stays put while the desktops slide by.
         isPinned = SkyLight.shared.pinToAllDesktops(panel)
         self.panel = panel
+        MediaKeyTap.shared.brightnessDisplay = id
+        return true
+    }
+
+    func enable() {
+        agenda.prepare()
+        guard placePanel() else { return }
+        settingsChanged()
 
         // An empty track still has a key ("||"), so it is not used as "none".
         lastTrackKey = model.track.hasTrack ? model.track.trackKey : ""
@@ -210,7 +282,7 @@ final class NotchController {
         wireHUD()
         volumeWatcher.start()
         dragTracker.start()
-        Log.line("notch: shown on display \(id), cut-out \(Int(geometry.notch.width))x\(Int(geometry.notch.height))")
+        Log.line("notch: shown on display \(displayID), cut-out \(Int(geometry.notch.width))x\(Int(geometry.notch.height))")
     }
 
     private func disable(keepHUD: Bool = false) {
@@ -399,7 +471,7 @@ final class NotchController {
     /// Listens to the sound only while the option is on and music plays.
     private func updateAudio() {
         let reactor = AudioReactor.shared
-        let wanted = AppSettings.shared.notchReactive && model.isPlayingNow
+        let wanted = AppSettings.shared.notchReactive && model.isPlayingNow && ScreenActivity.shared.isAwake
         if wanted, !reactor.isRunning, reactor.failure == nil {
             reactor.start()
         } else if !wanted, reactor.isRunning {
@@ -472,7 +544,7 @@ final class NotchController {
                 awaySince = nil
             } else {
                 awaySince = awaySince ?? Date()
-                if Date().timeIntervalSince(awaySince!) > settings.notchCloseDelay + 0.35,
+                if Date().timeIntervalSince(awaySince!) > settings.notchCloseDelay + 0.35, !holdOpen,
                    !dragTracker.isDragging, !notch.shelfTargeted {
                     notch.close("the pointer is away")
                 }

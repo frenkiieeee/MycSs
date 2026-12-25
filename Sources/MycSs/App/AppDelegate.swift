@@ -13,7 +13,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var overlayController: LockOverlayController!
     var notchController: NotchController!
     private var statusItem: NSStatusItem!
-    private var tickTimer: Timer?
+    private var beatTimer: Timer?
+    private var beat: Beat?
+    private var beatPending = false
     var previewVisible = false
     /// The monitor that watches for the Escape key while the preview is up.
     private var localMonitor: Any?
@@ -27,13 +29,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NotificationCenter.default.addObserver(
             forName: UserDefaults.didChangeNotification, object: nil, queue: .main
         ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.updateStatusItemVisibility() }
+            MainActor.assumeIsolated {
+                self?.updateStatusItemVisibility()
+                self?.notchController?.settingsChanged()
+                self?.beatSoon()
+            }
         }
 
         overlayController = LockOverlayController(lockState: lockState)
         overlayController.start()
         notchController = NotchController(model: overlayController.sharedModel)
-        AccessibilityStatus.shared.start()
+
+        // What wakes the app's loop before its next turn (spec 027).
+        overlayController.onStateChange = { [weak self] in self?.beatSoon() }
+        notchController.onNeedsBeat = { [weak self] in self?.beatSoon() }
+        overlayController.sharedModel.onPlaybackChange = { [weak self] in self?.beatSoon() }
+        ScreenActivity.shared.onChange { [weak self] awake in
+            self?.overlayController.sharedModel.setAwake(awake)
+            self?.beatSoon()
+        }
+        ScreenActivity.shared.onDisplaysReturned { [weak self] why in
+            self?.overlayController.displaysReturned(why)
+            self?.notchController.displaysReturned(why)
+            self?.beatSoon()
+        }
+        ScreenActivity.shared.start()
 
         lockState.start()
 
@@ -59,30 +79,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // is unlocked the app keeps knowing which track is playing, so the
         // lyrics are already loading when the screen is locked.
         overlayController.startListening()
+        Task.detached(priority: .background) { LyricsStore.removeOld() }
 
-        // Safety net: the lock/unlock notifications are the primary signal, but a
-        // periodic tick guarantees the overlay appears even if a notification is
-        // missed (for example if the app was launched while the screen was
-        // already locked).
-        // The overlay has to follow the lock screen into its Space, and the lock
-        // screen creates that Space a fraction of a second after the lock. A
-        // short tick keeps that follow-up tight, so the lyrics appear as soon
-        // as the lock screen is really on screen.
-        tickTimer = Timer(timeInterval: 0.08, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated {
-                // `tick` also makes the overlay follow the lock screen into its Space,
-                // which the lock creates a moment after the lock notification.
-                self?.overlayController.tick()
-                if let self {
-                    self.notchController.update(
-                        locked: self.overlayController.isScreenLocked,
-                        overlayVisible: self.overlayController.isOverlayVisible
-                    )
-                }
-            }
-        }
-        tickTimer?.tolerance = 0.2
-        RunLoop.main.add(tickTimer!, forMode: .common)
+        runBeat()
 
         // Command line flags for checking the app without the real screen (see Harness/).
         runHarnessFlags()
@@ -93,6 +92,59 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillTerminate(_ notification: Notification) {
         Log.line("=== MycSs terminating ===")
         SkyLight.shared.teardown()
+    }
+
+    // MARK: - The app's loop
+
+    /// One turn: the overlay follows the lock screen into its Space (which the lock
+    /// creates a moment after saying so), and the notch follows the song, the pointer and
+    /// the settings. How soon the next one comes depends on what is on screen (`Beat`).
+    @MainActor
+    private func runBeat() {
+        let screens = ScreenActivity.shared
+        if !screens.isAwake { screens.check() }
+        if screens.isAwake {
+            overlayController.tick()
+            AccessibilityStatus.shared.refreshIfDue()
+        }
+        // Also with the displays off: a lock has to take the notch away before they wake.
+        notchController.update(
+            locked: overlayController.isScreenLocked,
+            overlayVisible: overlayController.isOverlayVisible
+        )
+        schedule(Beat(Beat.State(
+            isAwake: screens.isAwake,
+            isLocked: overlayController.isScreenLocked && overlayController.isOverlayVisible,
+            closesOnInput: overlayController.closesOnInput,
+            notchNeedsIt: notchController.needsFastBeat,
+            buttonDown: notchController.watchesDrags && NSEvent.pressedMouseButtons & 1 != 0
+        )))
+    }
+
+    private func schedule(_ next: Beat) {
+        guard next != beat else { return }
+        beat = next
+        beatTimer?.invalidate()
+        let timer = Timer(timeInterval: next.interval, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.runBeat() }
+        }
+        timer.tolerance = next.tolerance
+        RunLoop.main.add(timer, forMode: .common)
+        beatTimer = timer
+    }
+
+    /// A turn as soon as the run loop is free. Many calls together are one turn, and it
+    /// never runs inside the notification that asked for it.
+    @MainActor
+    private func beatSoon() {
+        guard !beatPending, beat != nil else { return }
+        beatPending = true
+        DispatchQueue.main.async { [weak self] in
+            MainActor.assumeIsolated {
+                self?.beatPending = false
+                self?.runBeat()
+            }
+        }
     }
 
     // MARK: - Menu bar
@@ -224,6 +276,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             item.representedObject = step
             adjustMenu.addItem(item)
         }
+        adjustMenu.addItem(.separator())
+        let again = NSMenuItem(title: "Buscar la letra otra vez", action: #selector(searchLyricsAgain), keyEquivalent: "")
+        again.target = self
+        adjustMenu.addItem(again)
         adjustMenu.delegate = self
         adjustItem.submenu = adjustMenu
         menu.addItem(adjustItem)
@@ -281,6 +337,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    @objc @MainActor private func searchLyricsAgain() {
+        overlayController.sharedModel.searchLyricsAgain()
+    }
+
     @objc @MainActor private func checkForUpdates() {
         SettingsWindowController.shared.showAbout()
         if UpdateChecker.shared.available == nil { UpdateChecker.shared.check() }
@@ -322,9 +382,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Log.line("menu: display mode = \(mode.rawValue)")
         installMenu()
         // Apply immediately if the overlay is currently up.
-        if lockState.isLocked {
-            DisplayPower.apply(AppSettings.shared.powerMode)
-        }
+        MainActor.assumeIsolated { overlayController.updatePower(now: true) }
     }
 
     @objc @MainActor private func toggleNotch() {

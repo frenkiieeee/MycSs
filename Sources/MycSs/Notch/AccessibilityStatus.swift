@@ -6,8 +6,9 @@ import Security
 /// Whether MycSs has the Accessibility permission, kept up to date.
 ///
 /// The settings window used to read the permission once, when it was drawn, so it
-/// went on saying "missing" after the user had granted it. This object looks
-/// again every second and tells everyone who is watching.
+/// went on saying "missing" after the user had granted it. The app's loop makes this
+/// object look again every second (every five once it is granted), and it tells everyone
+/// who is watching.
 @MainActor
 @Observable
 final class AccessibilityStatus {
@@ -16,16 +17,12 @@ final class AccessibilityStatus {
 
     private(set) var isTrusted = AXIsProcessTrusted()
 
-    @ObservationIgnored private var timer: Timer?
+    @ObservationIgnored private var lookedAt = Date.distantPast
 
-    /// Starts looking. Safe to call more than once.
-    func start() {
-        guard timer == nil else { return }
-        let timer = Timer(timeInterval: 1.0, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.refresh() }
-        }
-        RunLoop.main.add(timer, forMode: .common)
-        self.timer = timer
+    /// Called by the app's loop, on every turn.
+    func refreshIfDue() {
+        guard Date().timeIntervalSince(lookedAt) >= (isTrusted ? 5 : 1) else { return }
+        lookedAt = Date()
         refresh()
     }
 

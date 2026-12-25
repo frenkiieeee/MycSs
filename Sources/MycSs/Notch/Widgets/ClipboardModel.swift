@@ -86,7 +86,8 @@ final class ClipboardModel {
         "com.typeit4me.clipping",
     ]
 
-    @ObservationIgnored private var timer: Timer?
+    @ObservationIgnored private var isRunning = false
+    @ObservationIgnored private var lookedAt = Date.distantPast
     @ObservationIgnored private var lastCount = NSPasteboard.general.changeCount
     @ObservationIgnored private let isDemo: Bool
 
@@ -99,18 +100,18 @@ final class ClipboardModel {
     }
 
     func start() {
-        guard timer == nil, !isDemo else { return }
+        guard !isRunning, !isDemo else { return }
         lastCount = NSPasteboard.general.changeCount
-        let timer = Timer(timeInterval: 0.8, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.check() }
-        }
-        RunLoop.main.add(timer, forMode: .common)
-        self.timer = timer
+        isRunning = true
     }
 
-    func stop() {
-        timer?.invalidate()
-        timer = nil
+    func stop() { isRunning = false }
+
+    /// Called by the app's loop, on every turn: the pasteboard does not say when it changes.
+    func checkIfDue() {
+        guard isRunning, Date().timeIntervalSince(lookedAt) >= 0.45 else { return }
+        lookedAt = Date()
+        check()
     }
 
     /// Forgets everything that was kept.

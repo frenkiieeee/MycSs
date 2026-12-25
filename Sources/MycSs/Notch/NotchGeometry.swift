@@ -4,7 +4,7 @@ import UniformTypeIdentifiers
 // MARK: - Geometry
 
 /// The size of the physical notch and of the open one.
-struct NotchGeometry {
+struct NotchGeometry: Equatable {
     /// The cut-out of the screen, when it has one. `nil` on a screen without a notch.
     private var hardware: CGSize?
     /// The height of the menu bar of the screen (spec 017).

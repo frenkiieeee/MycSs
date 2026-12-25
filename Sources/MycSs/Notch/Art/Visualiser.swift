@@ -46,10 +46,19 @@ struct VisualiserLayers: NSViewRepresentable {
     let active: Bool
     /// The real levels of the sound, when the user asked for them.
     let levels: [Float]?
+    @Bindable private var screens = ScreenActivity.shared
+
+    init(style: AppSettings.NotchVisualizerStyle, tint: NSColor, active: Bool, levels: [Float]?) {
+        self.style = style
+        self.tint = tint
+        self.active = active
+        self.levels = levels
+    }
 
     func makeNSView(context: Context) -> VisualiserView { VisualiserView() }
 
     func updateNSView(_ view: VisualiserView, context: Context) {
+        view.savesPower = screens.savesPower
         view.update(style: style, tint: tint, active: active, levels: levels)
     }
 }
@@ -62,6 +71,9 @@ final class VisualiserView: NSView {
     private var levels: [Float]?
     private var built = CGSize.zero
     private var parts: [CALayer] = []
+    var savesPower = false {
+        didSet { if savesPower != oldValue { animate() } }
+    }
 
     init() {
         super.init(frame: .zero)
@@ -205,6 +217,7 @@ final class VisualiserView: NSView {
         animation.calculationMode = .cubic
         animation.isRemovedOnCompletion = false
         animation.timeOffset = delay
+        animation.preferredFrameRateRange = ScreenActivity.shared.frameRate(small: true)
         return animation
     }
 

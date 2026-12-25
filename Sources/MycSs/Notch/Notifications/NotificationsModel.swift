@@ -104,10 +104,11 @@ final class NotificationsModel {
         if history.isEmpty, overridePath == nil, AppSettings.shared.notchNotificationKeepHistory {
             history = NotificationHistoryStore.load()
         }
-        let timer = Timer(timeInterval: 3, repeats: true) { [weak self] _ in
+        // A net under the file watcher, which is what brings them at once.
+        let timer = Timer(timeInterval: 10, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.poll() }
         }
-        timer.tolerance = 0.5
+        timer.tolerance = 3
         RunLoop.main.add(timer, forMode: .common)
         self.timer = timer
         // An app that comes to the front has been looked at (spec 018). A test database

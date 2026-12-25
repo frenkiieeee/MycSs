@@ -40,10 +40,18 @@ struct SpinningArt: NSViewRepresentable {
     /// Changes when the picture is another one.
     let key: String
     let spinning: Bool
+    @Bindable private var screens = ScreenActivity.shared
+
+    init(image: NSImage, key: String, spinning: Bool) {
+        self.image = image
+        self.key = key
+        self.spinning = spinning
+    }
 
     func makeNSView(context: Context) -> SpinView { SpinView() }
 
     func updateNSView(_ view: SpinView, context: Context) {
+        view.savesPower = screens.savesPower
         view.show(image, key: key)
         view.spin(spinning && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
     }
@@ -54,6 +62,9 @@ final class SpinView: NSView {
     private let disc = CALayer()
     private var key = ""
     private var spinning = false
+    var savesPower = false {
+        didSet { if savesPower != oldValue, spinning { start() } }
+    }
 
     init() {
         super.init(frame: .zero)
@@ -132,6 +143,8 @@ final class SpinView: NSView {
         loop.repeatCount = .infinity
         loop.beginTime = disc.convertTime(CACurrentMediaTime(), from: nil) + ramp
         loop.isRemovedOnCompletion = false
+        // A small cover turns a pixel or two in a thirtieth of a second.
+        loop.preferredFrameRateRange = ScreenActivity.shared.frameRate(small: bounds.width < 40)
 
         disc.removeAllAnimations()
         disc.add(up, forKey: "up")

@@ -23,6 +23,9 @@ final class DragTracker {
     /// The last answer of `update()`.
     private(set) var isDragging = false
 
+    /// A button went down: the app's loop has to look often until it is up again.
+    var onPress: (() -> Void)?
+
     private var countAtPress: Int?
     private var wasDown = false
     private var monitors: [Any] = []
@@ -50,6 +53,7 @@ final class DragTracker {
     func pressed() {
         countAtPress = pasteboardCount()
         wasDown = true
+        onPress?()
     }
 
     /// Called on every tick: whether files are being dragged right now.
