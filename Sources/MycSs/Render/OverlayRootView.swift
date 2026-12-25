@@ -13,6 +13,7 @@ struct LockOverlayContent: View {
     var body: some View {
         if model.isVisible {
             OverlayRootView(model: model, displayID: displayID)
+                .environment(\.drawsApart, true)
         } else {
             Color.clear
         }
@@ -81,12 +82,14 @@ struct OverlayRootView: View {
 
                 ZStack {
                     // The background fills the screen.
-                    BackgroundView(
-                        theme: model.theme,
-                        mode: settings.backgroundMode,
-                        intensity: settings.animationIntensity,
-                        artwork: model.artwork
-                    )
+                    Apart {
+                        BackgroundView(
+                            theme: model.theme,
+                            mode: settings.backgroundMode,
+                            intensity: settings.animationIntensity,
+                            artwork: model.artwork
+                        )
+                    }
                     .frame(width: width, height: height)
 
                     VStack(spacing: 0) {
@@ -112,7 +115,7 @@ struct OverlayRootView: View {
                         ZStack(alignment: .topLeading) {
                             // The lyrics keep their full width even when hidden, so
                             // they are not laid out again while the cover moves.
-                            lyricsColumn
+                            Apart { lyricsColumn }
                                 .frame(width: lyricsWidth)
                                 .frame(maxWidth: .infinity, alignment: settings.coverOnRight ? .leading : .trailing)
                                 .padding(.top, settings.showClock && model.clockHidden ? -model.clockSpace : 0)
@@ -323,6 +326,7 @@ struct OverlayRootView: View {
 
     private var lyricsColumn: some View {
         LyricsView(
+            layout: LyricsLayout.of("\(displayID) \(model.isSettingsPreview)"),
             lyrics: model.lyrics,
             activeIndex: model.activeLineIndex,
             model: model,

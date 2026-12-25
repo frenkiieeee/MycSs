@@ -25,13 +25,6 @@ struct GlowingWord: View {
     /// The font.
     var font: Font
 
-    /// How lit the word is, from 0 to 1.
-    ///
-    /// It is 1 in the line that is being sung and 0 in the others. The change
-    /// is animated, so the line that was being sung fades out as the column
-    /// moves, instead of going out all at once.
-    var highlight: Double = 1
-
     var body: some View {
         ZStack(alignment: .leading) {
             // The part not yet sung.
@@ -43,25 +36,15 @@ struct GlowingWord: View {
             Text(text)
                 .font(font)
                 .foregroundStyle(accent)
-                .opacity(highlight)
-                // The fade of the line that was being sung.
-                //
-                // It is attached to the text and not to the line, so that only
-                // the colour fades: the mask below has to follow the song
-                // exactly, and an animated mask would sweep the words backwards.
-                .animation(.easeOut(duration: 0.35), value: highlight)
                 .mask {
-                    GeometryReader { geometry in
-                        // The GeometryReader takes the size of the text it
-                        // masks, so the fill is a fraction of the word's real
-                        // width.
-                        Rectangle()
-                            .frame(width: geometry.size.width * fill)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            // The fill follows the song, and a song does not
-                            // wait for an animation to finish.
-                            .transaction { $0.animation = nil }
-                    }
+                    // The mask takes the size of the text, so its scale is a fraction of
+                    // the word's real width. A scale and not a frame: it changes sixty
+                    // times a second, and a frame would lay the word out again each time.
+                    Rectangle()
+                        .scaleEffect(x: fill, anchor: .leading)
+                        // The fill follows the song, and a song does not
+                        // wait for an animation to finish.
+                        .transaction { $0.animation = nil }
                 }
         }
         // The word takes exactly the width of its text: no padding, so the

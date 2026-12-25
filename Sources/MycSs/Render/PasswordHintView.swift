@@ -136,7 +136,8 @@ struct PasswordHintView: View {
     /// It blinks the way the one of a real field does, and faster while the
     /// user is typing.
     private var caret: some View {
-        TimelineView(.animation) { timeline in
+        // It is either on or off: it only has to look often enough to change on time.
+        TimelineView(.animation(minimumInterval: 1.0 / 20.0)) { timeline in
             let phase = timeline.date.timeIntervalSinceReferenceDate
             let period: Double = isTyping ? 0.33 : 0.6
             let on = (phase / period).truncatingRemainder(dividingBy: 1) < 0.5

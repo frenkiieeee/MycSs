@@ -35,12 +35,52 @@ struct BackgroundView: View {
     /// The cover, for the blurred-cover background.
     var artwork: NSImage?
 
-    /// In a settings preview the background moves at a quarter of the rate: the
+    /// In a settings preview the background moves at a third of the rate: the
     /// preview is a small picture and the window has other things to draw.
     @Environment(\.isSettingsPreview) private var isPreview
+    @Bindable private var screens = ScreenActivity.shared
 
-    private func schedule(_ interval: TimeInterval?) -> AnimationTimelineSchedule {
-        .animation(minimumInterval: isPreview ? 1.0 / 10.0 : interval)
+    /// A few frames a second are enough: these shapes have no edges and take many seconds to
+    /// cross the screen. At the rate of a 120 Hz display they cost six times as much, and
+    /// look the same (spec 027).
+    private var schedule: AnimationTimelineSchedule {
+        .animation(minimumInterval: isPreview ? 1.0 / 10.0 : screens.backgroundFrame)
+    }
+
+    /// Draws something that has no detail in a quarter of the size and enlarges the picture.
+    /// It is all soft shapes, so nothing is lost, and there are sixteen times fewer pixels to
+    /// fill on every frame and to keep in memory (spec 027).
+    private struct Enlarged<Content: View>: View {
+        @ViewBuilder var content: Content
+
+        var body: some View {
+            GeometryReader { proxy in
+                content
+                    .frame(width: proxy.size.width / reduction, height: proxy.size.height / reduction)
+                    .drawingGroup()
+                    .scaleEffect(reduction, anchor: .topLeading)
+                    .frame(width: proxy.size.width, height: proxy.size.height, alignment: .topLeading)
+            }
+            .clipped()
+        }
+    }
+
+    private static let reduction: CGFloat = 4
+
+    /// The cover out of focus. A view of its own with nothing but the picture in it, so it is
+    /// not made again while it drifts.
+    private struct BlurredPicture: View {
+        let image: NSImage
+
+        var body: some View {
+            Enlarged {
+                Image(nsImage: image)
+                    .resizable()
+                    .scaledToFill()
+                    .blur(radius: 70 / reduction)
+                    .saturation(1.55)
+            }
+        }
     }
 
     var body: some View {
@@ -60,18 +100,13 @@ struct BackgroundView: View {
 
     /// The cover, very large and out of focus, like Apple Music's background.
     ///
-    /// The blur is rasterised once (`drawingGroup`) and only the finished picture
+    /// The blur is rasterised once (`BlurredPicture`) and only the finished picture
     /// drifts, so the movement costs a transform and not a new blur on every
     /// frame.
     private func blurredCover(_ image: NSImage) -> some View {
-        TimelineView(schedule(1.0 / 24.0)) { timeline in
+        TimelineView(schedule) { timeline in
             let t = timeline.date.timeIntervalSinceReferenceDate * max(intensity, 0.05)
-            Image(nsImage: image)
-                .resizable()
-                .scaledToFill()
-                .blur(radius: 70)
-                .saturation(1.55)
-                .drawingGroup()
+            BlurredPicture(image: image)
                 .scaleEffect(1.7 + 0.08 * sin(t / 9))
                 .rotationEffect(.degrees(6 * sin(t / 23)))
                 .offset(x: 40 * sin(t / 13), y: 30 * cos(t / 17))
@@ -83,7 +118,11 @@ struct BackgroundView: View {
     // MARK: - Gradient
 
     private var gradient: some View {
-        TimelineView(schedule(nil)) { timeline in
+        Enlarged { mesh }
+    }
+
+    private var mesh: some View {
+        TimelineView(schedule) { timeline in
             let time = timeline.date.timeIntervalSinceReferenceDate
             // One full turn every 40 seconds, scaled by the intensity.
             let angle = time * (2 * .pi / 40) * max(intensity, 0.1)
@@ -116,13 +155,16 @@ struct BackgroundView: View {
                 colors: .colors(colours)
             )
         }
-        .drawingGroup()
     }
 
     // MARK: - Glow
 
     private var glow: some View {
-        TimelineView(schedule(nil)) { timeline in
+        Enlarged { halos(blur: 60 / Self.reduction) }
+    }
+
+    private func halos(blur: CGFloat) -> some View {
+        TimelineView(schedule) { timeline in
             let time = timeline.date.timeIntervalSinceReferenceDate
 
             ZStack {
@@ -133,24 +175,28 @@ struct BackgroundView: View {
                 // Halos that drift on slow, different paths. They are the album's
                 // colours, so this is where the artwork shows through.
                 halo(
+                    blur: blur,
                     colour: theme.accent.color,
                     radius: 0.62,
                     x: 0.5 + 0.28 * sin(time * 0.11 * max(intensity, 0.1)),
                     y: 0.42 + 0.20 * cos(time * 0.07 * max(intensity, 0.1))
                 )
                 halo(
+                    blur: blur,
                     colour: theme.secondary.color,
                     radius: 0.50,
                     x: 0.62 + 0.22 * cos(time * 0.08 * max(intensity, 0.1)),
                     y: 0.62 + 0.18 * sin(time * 0.05 * max(intensity, 0.1) + 1.2)
                 )
                 halo(
+                    blur: blur,
                     colour: theme.accent.color,
                     radius: 0.38,
                     x: 0.34 + 0.24 * sin(time * 0.13 * max(intensity, 0.1) + 0.7),
                     y: 0.30 + 0.16 * cos(time * 0.10 * max(intensity, 0.1))
                 )
                 halo(
+                    blur: blur,
                     colour: theme.backgroundMid.color,
                     radius: 0.70,
                     x: 0.5,
@@ -158,7 +204,6 @@ struct BackgroundView: View {
                 )
             }
         }
-        .drawingGroup()
     }
 
     /// One soft radial halo.
@@ -166,6 +211,7 @@ struct BackgroundView: View {
     /// The colour is used at full strength in the middle and fades out, so the
     /// album's colour is visible without becoming a hard shape.
     private func halo(
+        blur: CGFloat,
         colour: Color,
         radius: Double,
         x: Double,
@@ -187,7 +233,8 @@ struct BackgroundView: View {
                     x: geometry.size.width * x,
                     y: geometry.size.height * y
                 )
-                .blur(radius: 60)
+                // The gradient is soft by itself: in Low Power Mode that is enough.
+                .blur(radius: screens.savesPower ? 0 : blur)
                 .blendMode(.plusLighter)
         }
     }

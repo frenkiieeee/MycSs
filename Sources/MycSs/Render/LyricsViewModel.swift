@@ -19,6 +19,29 @@ final class LyricsViewModel {
     private(set) var position: TimeInterval = 0
     /// The position the lyrics follow: the playback one plus the user's adjustment.
     private(set) var lyricsPosition: TimeInterval = 0
+    /// How much of each word of the active line has been sung, from 0 to 1.
+    ///
+    /// In steps too small to be seen, and published only when one changes: between two
+    /// words, or on a held note, the line is not drawn again (spec 027).
+    private(set) var wordFills: [Double] = []
+    nonisolated private static let fillSteps = 128.0
+
+    private func updateFills() {
+        var fills: [Double] = []
+        if let index = activeLineIndex, let lines = lyrics?.lines, lines.indices.contains(index) {
+            fills = Self.fills(of: lines[index], at: lyricsPosition)
+        }
+        if fills != wordFills { wordFills = fills }
+    }
+
+    nonisolated static func fills(of line: LyricLine, at position: TimeInterval) -> [Double] {
+        line.words.map { word in
+            let duration = word.duration > 0 ? word.duration : 0.4
+            let fraction = min(max((position - word.startTime) / duration, 0), 1)
+            return (fraction * fillSteps).rounded() / fillSteps
+        }
+    }
+
     /// The column starts moving this much before the line is sung, so the line has
     /// arrived when the voice does.
     private static let scrollLead: TimeInterval = 0.18
@@ -158,6 +181,7 @@ final class LyricsViewModel {
     private let keyboardWatcher = KeyboardWatcher()
     private var ticker: Task<Void, Never>?
     private var lastArtworkKey: String = ""
+    @ObservationIgnored private var shownSong = ""
 
     /// When the pointer last moved.
     private var lastMouseMove: Date = .distantPast
@@ -187,6 +211,12 @@ final class LyricsViewModel {
         return track.hasTrack ? track.trackKey : nil
     }
 
+    /// Looks for the lyrics of the song again (the menu).
+    func searchLyricsAgain() {
+        guard !isDemo else { return }
+        Task { await engine.searchLyricsAgain() }
+    }
+
     /// Whether a player is playing right now, for the idle trigger.
     func isMusicPlaying() async -> Bool {
         await engine.isPlaying
@@ -200,12 +230,44 @@ final class LyricsViewModel {
     func startListening() {
         // The demo timeline does not read from Spotify.
         guard !isDemo else { return }
-        let fast = isVisible
-        Task {
-            await engine.setFastPolling(fast)
+        updateNeed()
+        // Spotify and Music say when something changes, and what the engine learns wakes
+        // the picture: neither has to be looked at many times a second (spec 027).
+        PlayerEvents.shared.start { [engine] in Task { await engine.playerChanged() } }
+        Task { [engine, nap] in
+            await engine.setOnChange { nap.wake() }
             await engine.start()
         }
     }
+
+    /// Tells the engine what is on screen, which is how often it has to read the player.
+    private func updateNeed() {
+        guard !isDemo else { return }
+        needSerial += 1
+        let need: PollPace.Need = !isAwake ? .nothing : isVisible ? .lyrics : notchExpanded ? .openNotch : .closedNotch
+        Task { [engine, needSerial] in await engine.setNeed(need, serial: needSerial) }
+    }
+    @ObservationIgnored private var needSerial = 0
+
+    /// Whether some display is on. With all of them off the visual clock stops, the player
+    /// is not read and the mouse and the keyboard are not watched.
+    @ObservationIgnored private var isAwake = true
+
+    func setAwake(_ awake: Bool) {
+        guard awake != isAwake else { return }
+        isAwake = awake
+        updateNeed()
+        if awake {
+            if overlayRunning { startWatchers() }
+            if overlayRunning || notchActive { ensureTicker() }
+        } else {
+            stopTicker()
+            stopWatchers()
+        }
+    }
+
+    /// Another song, or the music started or stopped: the notch has something to do.
+    @ObservationIgnored var onPlaybackChange: (() -> Void)?
 
     /// Starts the visual clock and the artwork refresh.
     ///
@@ -240,7 +302,6 @@ final class LyricsViewModel {
         mouseWatcher.onMove = { [weak self] _ in
             self?.lastMouseMove = Date()
         }
-        mouseWatcher.start()
 
         switch mode {
         case .lock, .preview:
@@ -255,7 +316,6 @@ final class LyricsViewModel {
             keyboardWatcher.onEscape = { [weak self] in
                 self?.requestDismiss()
             }
-            keyboardWatcher.start()
 
         case .presentation:
             // The screensaver has no password to type, so it only listens for
@@ -263,10 +323,22 @@ final class LyricsViewModel {
             escapeWatcher.onEscape = { [weak self] in
                 self?.requestDismiss()
             }
-            escapeWatcher.start()
         }
 
+        startWatchers()
         ensureTicker()
+    }
+
+    private func startWatchers() {
+        guard isAwake, !isSettingsPreview else { return }
+        mouseWatcher.start()
+        if mode == .presentation { escapeWatcher.start() } else { keyboardWatcher.start() }
+    }
+
+    private func stopWatchers() {
+        mouseWatcher.stop()
+        keyboardWatcher.stop()
+        escapeWatcher.stop()
     }
 
     // MARK: - Settings preview
@@ -299,10 +371,7 @@ final class LyricsViewModel {
         isSettingsPreview = false
         overlayRunning = false
         setVisible(false)
-        if !notchActive {
-            ticker?.cancel()
-            ticker = nil
-        }
+        if !notchActive { stopTicker() }
     }
 
     /// Plays the entrance again, to judge the animation that is chosen.
@@ -327,7 +396,12 @@ final class LyricsViewModel {
     /// Whether the notch is open, which asks for a faster refresh.
     @ObservationIgnored var notchExpanded = false {
         // Opened, the switches are read: they may have been changed in the player itself.
-        didSet { if notchExpanded, !oldValue, !isDemo { Task { await engine.refreshModes() } } }
+        didSet {
+            guard notchExpanded != oldValue else { return }
+            updateNeed()
+            nap.wake()
+            if notchExpanded, !isDemo { Task { await engine.refreshModes() } }
+        }
     }
 
     /// Turns the notch's use of the model on or off. The visual clock keeps
@@ -337,29 +411,66 @@ final class LyricsViewModel {
         if active {
             ensureTicker()
         } else if !overlayRunning {
-            ticker?.cancel()
-            ticker = nil
+            stopTicker()
         }
     }
 
-    /// The visual clock. Sixty times a second while the overlay is on screen;
-    /// slower for the notch, which only has to show a progress bar: thirty times
-    /// a second when it is open, four when it is closed (it shows no position then).
+    /// Wakes the visual clock when something changed before its next turn.
+    @ObservationIgnored private let nap = Nap()
+
+    /// The visual clock. It only runs fast when what is on screen moves with it: the words
+    /// of the lyrics. The notch shows a bar and two times, and closed not even that, so it
+    /// is woken by what the player says and otherwise looks once a second (spec 027).
     private func ensureTicker() {
-        guard ticker == nil else { return }
+        guard ticker == nil, isAwake else { return }
+        let nap = nap
         ticker = Task { [weak self] in
             while !Task.isCancelled {
-                await self?.refresh()
-                let interval: UInt64 = await MainActor.run { [weak self] in
-                    guard let self else { return 100_000_000 }
-                    // A preview is a small picture: twenty-five frames are plenty.
-                    if self.isSettingsPreview { return 40_000_000 }
-                    if self.isVisible { return 16_666_667 }
-                    return self.notchExpanded ? 33_000_000 : 250_000_000
+                guard let pause = await self?.turn() else { return }
+                if pause < 0.05 {
+                    try? await Task.sleep(nanoseconds: UInt64(pause * 1_000_000_000))
+                } else {
+                    await nap.rest(pause, tolerance: pause * 0.15)
                 }
-                try? await Task.sleep(nanoseconds: interval)
             }
         }
+    }
+
+    private func stopTicker() {
+        ticker?.cancel()
+        ticker = nil
+    }
+
+    /// One frame, and how long to wait for the next one.
+    private func turn() async -> TimeInterval {
+        // The settings window is closed, covered or on another desktop: nobody sees the preview.
+        if isSettingsPreview, !SettingsPreviewSnapshot.isTesting, !SettingsWindowController.shared.isOnScreen {
+            return 0.5
+        }
+        await refresh()
+        return frameInterval
+    }
+
+    private var frameInterval: TimeInterval {
+        // A preview is a small picture: twenty-five frames are plenty.
+        if isSettingsPreview { return 0.04 }
+        if isVisible {
+            // Paused, with nothing coming or going, no frame differs from the last one.
+            let still = !isPlayingNow && entranceStartedAt == nil && !themeEngine.isTransitioning
+                && (hintReveal == 0 || hintReveal == 1) && (watermarkReveal == 0 || watermarkReveal == 1)
+            if still { return 0.1 }
+            return ScreenActivity.shared.savesPower ? 1.0 / 30.0 : 1.0 / 60.0
+        }
+        if themeEngine.isTransitioning { return 1.0 / 15.0 }
+        if notchExpanded { return isPlayingNow ? 0.1 : 0.5 }
+        return 1
+    }
+
+    /// Shows a position. The bar and the times move less than a point in a tenth of a
+    /// second, so they are not drawn again for less; the words follow every frame.
+    private func show(position new: TimeInterval, lyrics newLyrics: TimeInterval) {
+        if abs(new - position) >= 0.1 || new < position { position = new }
+        if newLyrics != lyricsPosition { lyricsPosition = newLyrics }
     }
 
     /// Stops the visual clock. The Spotify polling keeps running so that the
@@ -367,13 +478,8 @@ final class LyricsViewModel {
     func stop() {
         overlayRunning = false
         // The notch may still need the clock.
-        if !notchActive {
-            ticker?.cancel()
-            ticker = nil
-        }
-        mouseWatcher.stop()
-        keyboardWatcher.stop()
-        escapeWatcher.stop()
+        if !notchActive { stopTicker() }
+        stopWatchers()
         // The regions of the overlay go; the notch's stay.
         regions = regions.filter { $0.key.hasPrefix("notch.") }
     }
@@ -486,6 +592,7 @@ final class LyricsViewModel {
             if command == .playPause { demoPaused.toggle() }
             if command == .toggleShuffle { playModes.shuffle.toggle() }
             if command == .toggleRepeat { playModes.repeatMode = playModes.nextRepeat(supportsOne: true) }
+            nap.wake()
             return
         }
         Task { await engine.perform(command) }
@@ -537,7 +644,8 @@ final class LyricsViewModel {
         guard isVisible != visible else { return }
         isVisible = visible
         // The player is read often only while the lyrics are on screen.
-        if !isDemo { Task { await engine.setFastPolling(visible) } }
+        updateNeed()
+        nap.wake()
         appearedAt = Date()
         clockShownAt = Date()
         if clockHidden { clockHidden = false }
@@ -609,6 +717,8 @@ final class LyricsViewModel {
         swapArtwork(to: cover)
         if let derived = ArtworkPalette.theme(from: cover) { theme = derived }
         track = demoTrack(demoSongIndex)
+        nap.wake()
+        onPlaybackChange?()
     }
 
     /// Runs the demo timeline: the position advances on its own clock.
@@ -651,9 +761,8 @@ final class LyricsViewModel {
             }
         }
         revealLyricsIfReady()
-        self.position = elapsed
-        self.lyricsPosition = elapsed
-        self.isLoadingLyrics = false
+        show(position: elapsed, lyrics: elapsed)
+        if isLoadingLyrics { isLoadingLyrics = false }
         updateEntrance()
         // The demo plays until its play button is pressed (or `--demo-paused`).
         let playing = !demoPaused && !previewPaused
@@ -663,8 +772,13 @@ final class LyricsViewModel {
         if self.activeLineIndex != index {
             self.activeLineIndex = index
         }
+        updateFills()
 
-        // The hint fades in with the movement and back out when it stops.
+        updateHint()
+    }
+
+    /// The hint fades in with the movement and back out when it stops.
+    private func updateHint() {
         let sinceMove = Date().timeIntervalSince(lastMouseMove)
 
         // The hint stays while the user types: the field they are typing in is
@@ -680,11 +794,10 @@ final class LyricsViewModel {
         let step = target > hintReveal ? 0.28 : 0.16
         if abs(target - hintReveal) > 0.001 {
             hintReveal += (target - hintReveal) * step
-        } else {
+        } else if hintReveal != target {
             hintReveal = target
         }
     }
-
 
     /// Moves the entrance forward with the clock.
     ///
@@ -844,12 +957,18 @@ final class LyricsViewModel {
             }
         }
         revealLyricsIfReady()
-        self.position = position
-        self.lyricsPosition = position + offset
-        self.isLoadingLyrics = forceLoadingState || frame.isLoadingLyrics
+        show(position: position, lyrics: position + offset)
+        updateFills()
+        // Only when it changes: the whole screen depends on it, and writing the same value
+        // on every frame drew all of it again sixty times a second.
+        let loading = forceLoadingState || frame.isLoadingLyrics
+        if isLoadingLyrics != loading { isLoadingLyrics = loading }
         let notFound = frame.lyricsNotFound && track.hasTrack
         if self.lyricsNotFound != notFound { self.lyricsNotFound = notFound }
+        let changed = isPlayingNow != frame.isPlaying || shownSong != track.trackKey
+        shownSong = track.trackKey
         if self.isPlayingNow != frame.isPlaying { self.isPlayingNow = frame.isPlaying }
+        if changed { onPlaybackChange?() }
         if self.playModes != frame.modes { self.playModes = frame.modes }
         if self.supportsPlayModes != frame.supportsModes { self.supportsPlayModes = frame.supportsModes }
 
@@ -888,25 +1007,6 @@ final class LyricsViewModel {
             }
         }
 
-        // The hint fades in with the movement and back out when it stops.
-        let sinceMove = Date().timeIntervalSince(lastMouseMove)
-
-        // The hint stays while the user types: the field they are typing in is
-        // behind the overlay, and that is exactly the moment they need to see
-        // it.
-        //
-        // It only shows while the screen is locked: the overlay is the lock
-        // screen, and on the desktop there is no password to type.
-        let target = (isVisible && showsPasswordHint && sinceMove < hintDuration) ? 1.0 : 0.0
-        // A smooth fade rather than a jump.
-        // The hint comes in quickly: it is there to show where the password
-        // goes, and a slow fade is felt as a delay when the user starts
-        // typing.
-        let step = target > hintReveal ? 0.28 : 0.16
-        if abs(target - hintReveal) > 0.001 {
-            hintReveal += (target - hintReveal) * step
-        } else {
-            hintReveal = target
-        }
+        updateHint()
     }
 }

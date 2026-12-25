@@ -26,6 +26,9 @@ final class ThemeEngine {
     private var transitionStart: Date?
     private var artworkTask: Task<Void, Never>?
 
+    /// Whether the colours are on their way from one cover to the next.
+    var isTransitioning: Bool { transitionStart != nil && theme != toTheme }
+
     /// Called whenever the theme changes, so the view can redraw.
     var onChange: ((Theme) -> Void)?
 

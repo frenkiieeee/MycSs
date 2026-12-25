@@ -15,13 +15,23 @@ struct WrappingHStack: Layout {
     /// The alignment of each row within the available width.
     var rowAlignment: HorizontalAlignment = .leading
 
+    /// The size of each word, measured once: a word is asked for it several times in every
+    /// layout, and it only changes with the text or the font (SwiftUI drops the cache then).
+    func makeCache(subviews: Subviews) -> [CGSize] {
+        // The size the view reports for itself. A word that carries its
+        // trailing space in the text measures wider than the word, which is
+        // what makes the spacing come out wrong, so the trailing space is
+        // measured separately and the gap is added by the layout.
+        subviews.map { $0.sizeThatFits(.unspecified) }
+    }
+
     func sizeThatFits(
         proposal: ProposedViewSize,
         subviews: Subviews,
-        cache: inout Void
+        cache: inout [CGSize]
     ) -> CGSize {
         let maxWidth = proposal.width ?? .infinity
-        let rows = arrange(subviews: subviews, maxWidth: maxWidth)
+        let rows = arrange(cache, maxWidth: maxWidth)
 
         let height = rows.reduce(0) { $0 + $1.height } + lineSpacing * CGFloat(max(0, rows.count - 1))
         let width = rows.map(\.width).max() ?? 0
@@ -32,9 +42,9 @@ struct WrappingHStack: Layout {
         in bounds: CGRect,
         proposal: ProposedViewSize,
         subviews: Subviews,
-        cache: inout Void
+        cache: inout [CGSize]
     ) {
-        let rows = arrange(subviews: subviews, maxWidth: bounds.width)
+        let rows = arrange(cache, maxWidth: bounds.width)
         var y = bounds.minY
 
         for row in rows {
@@ -68,19 +78,12 @@ struct WrappingHStack: Layout {
         var height: CGFloat = 0
     }
 
-    /// Breaks the subviews into rows that fit the available width.
-    private func arrange(subviews: Subviews, maxWidth: CGFloat) -> [Row] {
+    /// Breaks the words into rows that fit the available width.
+    private func arrange(_ sizes: [CGSize], maxWidth: CGFloat) -> [Row] {
         var rows: [Row] = []
         var current = Row()
 
-        for index in subviews.indices {
-            // The size the view reports for itself. A word that carries its
-            // trailing space in the text measures wider than the word, which is
-            // what makes the spacing come out wrong, so the trailing space is
-            // measured separately and the gap is added by the layout.
-            let reported = subviews[index].sizeThatFits(.unspecified)
-            let size = CGSize(width: reported.width, height: reported.height)
-
+        for (index, size) in sizes.enumerated() {
             let needed = current.items.isEmpty
                 ? size.width
                 : current.width + spacing + size.width
