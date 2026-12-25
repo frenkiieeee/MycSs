@@ -21,10 +21,10 @@ struct BluetoothAccessory: Equatable {
     /// The battery line: "Izq. 100 % · Der. 98 % · Estuche 85 %".
     var batteryText: String {
         var parts: [String] = []
-        if let left { parts.append("Izq. \(left) %") }
-        if let right { parts.append("Der. \(right) %") }
-        if let caseLevel { parts.append("Estuche \(caseLevel) %") }
-        if let single, left == nil, right == nil { parts.append("Batería \(single) %") }
+        if let left { parts.append(tr("Izq. \(left) %")) }
+        if let right { parts.append(tr("Der. \(right) %")) }
+        if let caseLevel { parts.append(tr("Estuche \(caseLevel) %")) }
+        if let single, left == nil, right == nil { parts.append(tr("Batería \(single) %")) }
         return parts.joined(separator: " · ")
     }
 
@@ -56,19 +56,19 @@ struct BluetoothAccessory: Equatable {
     // MARK: - From the system's report
 
     /// Apple's own products, by the id the system reports (vendor 0x004C).
-    private static let apple: [String: (model: String, symbol: String)] = [
+    private static var apple: [String: (model: String, symbol: String)] { [
         "0x2002": ("AirPods", "airpods"),
-        "0x200F": ("AirPods (2.ª gen.)", "airpods"),
-        "0x2013": ("AirPods (3.ª gen.)", "airpods.gen3"),
-        "0x2019": ("AirPods (4.ª gen.)", "airpods.gen4"),
-        "0x201B": ("AirPods 4 con cancelación", "airpods.gen4"),
+        "0x200F": (tr("AirPods (2.ª gen.)"), "airpods"),
+        "0x2013": (tr("AirPods (3.ª gen.)"), "airpods.gen3"),
+        "0x2019": (tr("AirPods (4.ª gen.)"), "airpods.gen4"),
+        "0x201B": (tr("AirPods 4 con cancelación"), "airpods.gen4"),
         "0x200E": ("AirPods Pro", "airpodspro"),
-        "0x2014": ("AirPods Pro (2.ª gen.)", "airpodspro"),
-        "0x2024": ("AirPods Pro (2.ª gen., USB-C)", "airpodspro"),
-        "0x2027": ("AirPods Pro (3.ª gen.)", "airpodspro"),
+        "0x2014": (tr("AirPods Pro (2.ª gen.)"), "airpodspro"),
+        "0x2024": (tr("AirPods Pro (2.ª gen., USB-C)"), "airpodspro"),
+        "0x2027": (tr("AirPods Pro (3.ª gen.)"), "airpodspro"),
         "0x200A": ("AirPods Max", "airpodsmax"),
         "0x201F": ("AirPods Max (USB-C)", "airpodsmax"),
-    ]
+    ] }
 
     /// Refines `guess` with what `system_profiler SPBluetoothDataType -json` says about the
     /// connected device of this name. `nil` when it is not in the report.

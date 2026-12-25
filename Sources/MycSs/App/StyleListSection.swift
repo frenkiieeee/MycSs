@@ -6,7 +6,7 @@ import SwiftUI
 struct StyleListSection: View {
 
     let domain: StyleDomain
-    var title = "Estilos"
+    var title = tr("Estilos")
 
     @Bindable var library = StyleLibrary.shared
     @Bindable var undo = PresetUndo.shared
@@ -21,22 +21,22 @@ struct StyleListSection: View {
             }
 
             if undo.canUndo {
-                Button("Deshacer el último cambio de estilo") { undo.undo() }
+                Button(tr("Deshacer el último cambio de estilo")) { undo.undo() }
             }
 
             HStack {
-                TextField("Nombre del estilo nuevo", text: $library.draftName)
+                TextField(tr("Nombre del estilo nuevo"), text: $library.draftName)
                     .textFieldStyle(.roundedBorder)
                     .onSubmit { library.createFromCurrent(domain) }
-                Button("Guardar los ajustes actuales") { library.createFromCurrent(domain) }
+                Button(tr("Guardar los ajustes actuales")) { library.createFromCurrent(domain) }
                     .disabled(library.draftName.trimmingCharacters(in: .whitespaces).isEmpty)
             }
 
-            Text("Toca un estilo para verlo en la vista previa sin aplicarlo; «Aplicar» lo deja puesto.")
+            Text(tr("Toca un estilo para verlo en la vista previa sin aplicarlo; «Aplicar» lo deja puesto."))
                 .font(.callout.weight(.medium))
             Text(domain == .lyrics
-                 ? "Un estilo guarda a la vez el fondo, la letra, el reloj, el reproductor y la entrada. Ajusta lo que quieras en Letras, Reloj y Apariencia, ponle un nombre y guárdalo: queda en la lista para aplicarlo cuando quieras."
-                 : "Un estilo del notch guarda tamaño, movimiento, indicadores, color, portada y widgets. Ajústalos aquí abajo, ponle un nombre y guárdalo.")
+                 ? tr("Un estilo guarda a la vez el fondo, la letra, el reloj, el reproductor y la entrada. Ajusta lo que quieras en Letras, Reloj y Apariencia, ponle un nombre y guárdalo: queda en la lista para aplicarlo cuando quieras.")
+                 : tr("Un estilo del notch guarda tamaño, movimiento, indicadores, color, portada y widgets. Ajústalos aquí abajo, ponle un nombre y guárdalo."))
                 .font(.callout)
                 .foregroundStyle(.secondary)
         }
@@ -48,16 +48,16 @@ struct StyleListSection: View {
 
         if library.editingID == item.id {
             VStack(alignment: .leading, spacing: 8) {
-                TextField("Nombre", text: $library.editName)
+                TextField(tr("Nombre"), text: $library.editName)
                     .textFieldStyle(.roundedBorder)
                     .onSubmit { library.commitRename() }
                 HStack {
-                    Button("Guardar el nombre") { library.commitRename() }
-                    Button("Actualizar con los ajustes actuales") {
+                    Button(tr("Guardar el nombre")) { library.commitRename() }
+                    Button(tr("Actualizar con los ajustes actuales")) {
                         library.overwriteWithCurrent(item.id, domain)
                         library.cancelEditing()
                     }
-                    Button("Cancelar") { library.cancelEditing() }
+                    Button(tr("Cancelar")) { library.cancelEditing() }
                 }
                 .controlSize(.small)
             }
@@ -77,11 +77,11 @@ struct StyleListSection: View {
                 Spacer(minLength: 12)
                 if !item.isBuiltIn {
                     Button { library.beginEditing(item.id) } label: { Image(systemName: "pencil") }
-                        .help("Editar")
+                        .help(tr("Editar"))
                     Button(role: .destructive) { library.delete(item.id, domain) } label: { Image(systemName: "trash") }
-                        .help("Borrar")
+                        .help(tr("Borrar"))
                 }
-                Button(state == .active ? "En uso" : "Aplicar") {
+                Button(state == .active ? tr("En uso") : tr("Aplicar")) {
                     library.apply(item.id, domain)
                     previewer.stop()
                 }
@@ -102,13 +102,13 @@ struct StyleListSection: View {
     private func badge(_ state: StyleLibrary.State) -> some View {
         switch state {
         case .active:
-            Text("EN USO")
+            Text(tr("EN USO"))
                 .font(.system(size: 9.5, weight: .heavy, design: .rounded))
                 .foregroundStyle(.black)
                 .padding(.horizontal, 6).padding(.vertical, 2)
                 .background(Capsule().fill(brandYellow))
         case .modified:
-            Text("MODIFICADO")
+            Text(tr("MODIFICADO"))
                 .font(.system(size: 9.5, weight: .bold, design: .rounded))
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, 6).padding(.vertical, 2)

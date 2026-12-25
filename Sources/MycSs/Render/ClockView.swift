@@ -17,7 +17,7 @@ struct ClockView: View {
             let date = context.date
             VStack(alignment: leading ? .leading : .center, spacing: 4) {
                 if settings.clockShowDate {
-                    Text(date.formatted(.dateTime.weekday(.wide).day().month(.wide)))
+                    Text(date.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(Language.locale)))
                         .font(.system(size: max(size * 0.21, 16), weight: .medium))
                         .foregroundStyle(.white.opacity(0.72))
                 }

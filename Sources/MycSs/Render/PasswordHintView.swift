@@ -61,7 +61,7 @@ struct PasswordHintView: View {
                 VStack(alignment: .leading, spacing: 10) {
                     passwordField
 
-                    Text("Ingresa tu contraseña")
+                    Text(tr("Ingresa tu contraseña"))
                         .font(.system(size: 14, weight: .medium))
                         .foregroundStyle(.white.opacity(0.6))
 

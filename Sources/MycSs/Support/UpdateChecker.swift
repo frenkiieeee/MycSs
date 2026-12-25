@@ -124,7 +124,7 @@ final class UpdateChecker {
                     result = Self.interpret(data)
                 }
             } catch {
-                result = .failed("No se pudo comprobar: \(error.localizedDescription)")
+                result = .failed(tr("No se pudo comprobar: \(error.localizedDescription)"))
             }
             finish(result, before: before, quietly: quietly)
         }
@@ -157,7 +157,7 @@ final class UpdateChecker {
         guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let tag = object["tag_name"] as? String,
               AppVersion.Semantic(tag) != nil
-        else { return .failed("La respuesta de GitHub no se entiende.") }
+        else { return .failed(tr("La respuesta de GitHub no se entiende.")) }
         guard isNewer(tag, than: current) else { return .upToDate }
         let page = (object["html_url"] as? String).flatMap(URL.init(string:))
             ?? URL(string: AppVersion.repository + "/releases/latest")!

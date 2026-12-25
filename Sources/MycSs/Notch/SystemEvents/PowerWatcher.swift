@@ -67,19 +67,19 @@ final class PowerWatcher {
 
         if !old.onAC, new.onAC {
             if new.isCharged || new.percent >= 100 {
-                return note("Batería cargada", "Conectado a la corriente", "battery.100percent.bolt", "green", percent)
+                return note(tr("Batería cargada"), tr("Conectado a la corriente"), "battery.100percent.bolt", "green", percent)
             }
-            var body = "Conectado a la corriente"
+            var body = tr("Conectado a la corriente")
             if let minutes = new.minutesToFull, minutes > 0 {
-                body = "Llena en \(minutes >= 60 ? "\(minutes / 60) h \(minutes % 60) min" : "\(minutes) min")"
+                body = tr("Llena en \(minutes >= 60 ? tr("\(minutes / 60) h \(minutes % 60) min") : tr("\(minutes) min"))")
             }
-            return note("Cargando", body, "bolt.fill", "green", percent)
+            return note(tr("Cargando"), body, "bolt.fill", "green", percent)
         }
         if old.onAC, !new.onAC {
-            return note("Sin cargador", "Funcionando con batería", "bolt.slash.fill", "amber", percent)
+            return note(tr("Sin cargador"), tr("Funcionando con batería"), "bolt.slash.fill", "amber", percent)
         }
         if new.onAC, !old.isCharged, new.isCharged {
-            return note("Batería cargada", "Ya puedes desconectarlo", "battery.100percent", "green", percent)
+            return note(tr("Batería cargada"), tr("Ya puedes desconectarlo"), "battery.100percent", "green", percent)
         }
         return nil
     }

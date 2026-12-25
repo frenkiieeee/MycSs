@@ -129,13 +129,13 @@ struct StyleViewingBanner: View {
         if previewer.domain == domain, let id = previewer.id {
             HStack(spacing: 10) {
                 Image(systemName: "eye")
-                Text("Viendo «\(previewer.title)» sin aplicar")
+                Text(tr("Viendo «\(previewer.title)» sin aplicar"))
                     .font(.callout.weight(.medium))
-                Button("Aplicar") {
+                Button(tr("Aplicar")) {
                     StyleLibrary.shared.apply(id, domain)
                     previewer.stop()
                 }
-                Button("Volver a lo mío") { previewer.stop() }
+                Button(tr("Volver a lo mío")) { previewer.stop() }
             }
             .controlSize(.small)
             .padding(.horizontal, 12).padding(.vertical, 6)
@@ -232,28 +232,28 @@ struct OverlayPreviewCard: View {
             .shadow(color: .black.opacity(0.25), radius: 10, y: 4)
             StyleViewingBanner(domain: .lyrics)
             HStack(spacing: 12) {
-                Picker("Letra", selection: $model.previewWithoutLyrics) {
-                    Text("Con letra").tag(false)
-                    Text("Sin letra").tag(true)
+                Picker(tr("Letra"), selection: $model.previewWithoutLyrics) {
+                    Text(tr("Con letra")).tag(false)
+                    Text(tr("Sin letra")).tag(true)
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
                 .frame(width: 170)
 
-                Picker("Reproducción", selection: $model.previewPaused) {
-                    Text("Suena").tag(false)
-                    Text("Pausa").tag(true)
+                Picker(tr("Reproducción"), selection: $model.previewPaused) {
+                    Text(tr("Suena")).tag(false)
+                    Text(tr("Pausa")).tag(true)
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
                 .frame(width: 130)
 
-                Button("Cambiar canción") {
+                Button(tr("Cambiar canción")) {
                     OverlayPreview.model.previewNextSong()
                 }
 
                 if showsEntranceButton {
-                    Button("Probar indicador") {
+                    Button(tr("Probar indicador")) {
                         let next = Float(Int.random(in: 15...95)) / 100
                         let kind = [NotchHUD.Kind.volume, .brightness, .keyboard].randomElement() ?? .volume
                         OverlayPreview.hudDemo.showHUD(NotchHUD(kind: kind, value: next), for: 2.2)
@@ -261,13 +261,13 @@ struct OverlayPreviewCard: View {
                 }
 
                 if showsEntranceButton || clockCycle {
-                    Button(clockCycle ? "Repetir" : "Ver la entrada") {
+                    Button(clockCycle ? tr("Repetir", context: "reloj") : tr("Ver la entrada")) {
                         OverlayPreview.model.replayEntrance()
                     }
                 }
             }
             .controlSize(.small)
-            Text("Vista previa en vivo, con una canción de muestra")
+            Text(tr("Vista previa en vivo, con una canción de muestra"))
                 .font(.caption2)
                 .foregroundStyle(.tertiary)
         }
@@ -287,14 +287,14 @@ enum NotchPreviewScene: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .closed: return "Cerrado"
-        case .peek: return "Canción nueva"
-        case .open: return "Abierto"
-        case .volume: return "Volumen"
-        case .brightness: return "Brillo"
-        case .keyboard: return "Teclado"
-        case .notification: return "Aviso"
-        case .timer: return "Temporizador"
+        case .closed: return tr("Cerrado")
+        case .peek: return tr("Canción nueva")
+        case .open: return tr("Abierto")
+        case .volume: return tr("Volumen")
+        case .brightness: return tr("Brillo")
+        case .keyboard: return tr("Teclado")
+        case .notification: return tr("Aviso")
+        case .timer: return tr("Temporizador")
         }
     }
 }
@@ -357,7 +357,7 @@ final class NotchPreviewState {
             case .notification:
                 notch.showNotification(NotchNotification(
                     id: 1, bundleID: "com.apple.MobileSMS", title: "Marta",
-                    subtitle: "", body: "¿Comemos hoy? Te espero en la plaza", date: Date()
+                    subtitle: "", body: tr("¿Comemos hoy? Te espero en la plaza"), date: Date()
                 ), for: 4)
             }
         }
@@ -451,16 +451,16 @@ struct NotchPreviewCard: View {
             .frame(maxWidth: 640)
             StyleViewingBanner(domain: .notch)
 
-            Picker("Pantalla", selection: $state.showsNoNotch) {
-                Text("Con notch").tag(false)
-                Text("Sin notch").tag(true)
+            Picker(tr("Pantalla"), selection: $state.showsNoNotch) {
+                Text(tr("Con notch")).tag(false)
+                Text(tr("Sin notch")).tag(true)
             }
             .pickerStyle(.segmented)
             .labelsHidden()
             .frame(maxWidth: 260)
-            .help("Cómo se ve en una pantalla con notch o sin él")
+            .help(tr("Cómo se ve en una pantalla con notch o sin él"))
 
-            Picker("Momento", selection: Binding(get: { state.scene }, set: { state.show($0) })) {
+            Picker(tr("Momento"), selection: Binding(get: { state.scene }, set: { state.show($0) })) {
                 ForEach(NotchPreviewScene.allCases) { scene in
                     Text(scene.title).tag(scene)
                 }
@@ -473,7 +473,7 @@ struct NotchPreviewCard: View {
                 Button { state.step(-0.1, kind: state.hudKind) } label: {
                     Image(systemName: "minus")
                 }
-                Text("Bajar o subir para ver el indicador")
+                Text(tr("Bajar o subir para ver el indicador"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 Button { state.step(0.1, kind: state.hudKind) } label: {

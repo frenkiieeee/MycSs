@@ -26,15 +26,15 @@ extension AppSettings {
 
         var title: String {
             switch self {
-            case .ultraLight: return "Ultrafina"
-            case .thin: return "Fina"
-            case .light: return "Ligera"
-            case .regular: return "Normal"
-            case .medium: return "Media"
-            case .semibold: return "Seminegrita"
-            case .bold: return "Negrita"
-            case .heavy: return "Extranegrita"
-            case .black: return "Black"
+            case .ultraLight: return tr("Ultrafina")
+            case .thin: return tr("Fina")
+            case .light: return tr("Ligera")
+            case .regular: return tr("Normal")
+            case .medium: return tr("Media")
+            case .semibold: return tr("Seminegrita")
+            case .bold: return tr("Negrita")
+            case .heavy: return tr("Extranegrita")
+            case .black: return tr("Black")
             }
         }
     }
@@ -66,10 +66,10 @@ extension AppSettings {
 
         var title: String {
             switch self {
-            case .white: return "Blanco"
-            case .glass: return "Cristal"
-            case .accent: return "Color del álbum"
-            case .yellow: return "Amarillo MycSs"
+            case .white: return tr("Blanco")
+            case .glass: return tr("Cristal")
+            case .accent: return tr("Color del álbum")
+            case .yellow: return tr("Amarillo MycSs")
             }
         }
     }
@@ -79,8 +79,8 @@ extension AppSettings {
 
         var title: String {
             switch self {
-            case .centre: return "Centrado"
-            case .leading: return "A la izquierda"
+            case .centre: return tr("Centrado")
+            case .leading: return tr("A la izquierda")
             }
         }
     }

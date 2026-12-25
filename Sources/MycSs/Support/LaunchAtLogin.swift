@@ -26,7 +26,7 @@ final class LaunchAtLogin {
     func refresh() {
         guard isAvailable else {
             isEnabled = false
-            message = "Solo funciona con MycSs.app (no con el binario de swift build)."
+            message = tr("Solo funciona con MycSs.app (no con el binario de swift build).")
             return
         }
         switch SMAppService.mainApp.status {
@@ -35,10 +35,10 @@ final class LaunchAtLogin {
             message = nil
         case .requiresApproval:
             isEnabled = false
-            message = "Falta aprobarlo en Ajustes del Sistema > General > Ítems de inicio."
+            message = tr("Falta aprobarlo en Ajustes del Sistema > General > Ítems de inicio.")
         case .notFound:
             isEnabled = false
-            message = "macOS no encuentra la app: muévela a Aplicaciones."
+            message = tr("macOS no encuentra la app: muévela a Aplicaciones.")
         default:
             isEnabled = false
             message = nil

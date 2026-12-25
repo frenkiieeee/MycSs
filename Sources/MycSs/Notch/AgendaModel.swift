@@ -188,8 +188,8 @@ final class AgendaModel {
 
     var writableCalendars: [CalendarOption] {
         if isDemo {
-            return [CalendarOption(id: "work", title: "Trabajo", color: .systemOrange),
-                    CalendarOption(id: "home", title: "Personal", color: .systemTeal)]
+            return [CalendarOption(id: "work", title: tr("Trabajo"), color: .systemOrange),
+                    CalendarOption(id: "home", title: tr("Personal"), color: .systemTeal)]
         }
         guard access == .granted else { return [] }
         return readyStore().calendars(for: .event)
@@ -223,7 +223,7 @@ final class AgendaModel {
     private static func agendaEvent(_ event: EKEvent) -> AgendaEvent {
         AgendaEvent(
             id: event.eventIdentifier ?? UUID().uuidString,
-            title: event.title ?? "Sin título",
+            title: event.title ?? tr("Sin título"),
             start: event.startDate,
             end: event.endDate,
             isAllDay: event.isAllDay,
@@ -290,22 +290,22 @@ final class AgendaModel {
             if let editing { events.removeAll { $0.id == editing.id } }
             events.append(AgendaEvent(
                 id: editing?.id ?? UUID().uuidString, title: draft.title, start: draft.start, end: draft.end,
-                isAllDay: draft.allDay, color: calendar?.color ?? .systemPurple, calendar: calendar?.title ?? "Demo"
+                isAllDay: draft.allDay, color: calendar?.color ?? .systemPurple, calendar: calendar?.title ?? tr("Demo")
             ))
             events.sort { $0.start < $1.start }
             return nil
         }
-        guard access == .granted else { return "Falta el permiso del calendario" }
+        guard access == .granted else { return tr("Falta el permiso del calendario") }
         let store = readyStore()
         let event: EKEvent
         if let editing {
-            guard let found = find(editing, in: store) else { return "El evento ya no está" }
+            guard let found = find(editing, in: store) else { return tr("El evento ya no está") }
             event = found
         } else {
             event = EKEvent(eventStore: store)
         }
         guard let calendar = store.calendar(withIdentifier: draft.calendarID) ?? store.defaultCalendarForNewEvents
-        else { return "No hay un calendario por defecto" }
+        else { return tr("No hay un calendario por defecto") }
         // What the form does not offer is left as it was: the rule and the alarms are only
         // written when they changed.
         let before = editing.map { self.draft(for: $0) }
@@ -340,9 +340,9 @@ final class AgendaModel {
             events.removeAll { $0.id == event.id }
             return nil
         }
-        guard access == .granted else { return "Falta el permiso del calendario" }
+        guard access == .granted else { return tr("Falta el permiso del calendario") }
         let store = readyStore()
-        guard let found = find(event, in: store) else { return "El evento ya no está" }
+        guard let found = find(event, in: store) else { return tr("El evento ya no está") }
         do {
             try store.remove(found, span: .thisEvent, commit: true)
         } catch {
@@ -371,13 +371,13 @@ final class AgendaModel {
         func at(_ minutes: Double) -> Date { now.addingTimeInterval(minutes * 60) }
         let tomorrow = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now)) ?? now
         return [
-            AgendaEvent(id: "1", title: "Revisión de diseño", start: at(25), end: at(70),
-                        isAllDay: false, color: .systemOrange, calendar: "Trabajo"),
-            AgendaEvent(id: "2", title: "Comida con Marta", start: at(190), end: at(260),
-                        isAllDay: false, color: .systemTeal, calendar: "Personal"),
-            AgendaEvent(id: "3", title: "Entrega de MycSs", start: tomorrow.addingTimeInterval(11 * 3600),
+            AgendaEvent(id: "1", title: tr("Revisión de diseño"), start: at(25), end: at(70),
+                        isAllDay: false, color: .systemOrange, calendar: tr("Trabajo")),
+            AgendaEvent(id: "2", title: tr("Comida con Marta"), start: at(190), end: at(260),
+                        isAllDay: false, color: .systemTeal, calendar: tr("Personal")),
+            AgendaEvent(id: "3", title: tr("Entrega de MycSs"), start: tomorrow.addingTimeInterval(11 * 3600),
                         end: tomorrow.addingTimeInterval(12 * 3600),
-                        isAllDay: false, color: .systemYellow, calendar: "Proyectos"),
+                        isAllDay: false, color: .systemYellow, calendar: tr("Proyectos")),
         ]
     }
 }

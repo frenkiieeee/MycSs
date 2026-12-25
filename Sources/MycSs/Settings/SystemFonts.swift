@@ -26,7 +26,8 @@ enum SystemFonts {
         var id: String { postScriptName }
 
         var displayName: String {
-            styleName.isEmpty || styleName == "Regular"
+            if postScriptName == SystemFonts.systemFontSentinel { return tr("SF Pro (sistema)") }
+            return styleName.isEmpty || styleName == "Regular"
                 ? familyName
                 : "\(familyName) · \(styleName)"
         }
@@ -45,7 +46,7 @@ enum SystemFonts {
         var entries: [Entry] = [
             Entry(
                 postScriptName: systemFontSentinel,
-                familyName: "SF Pro (sistema)",
+                familyName: "SF Pro",
                 styleName: ""
             )
         ]

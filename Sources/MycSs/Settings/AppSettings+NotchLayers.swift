@@ -11,9 +11,9 @@ extension AppSettings {
 
         var title: String {
             switch self {
-            case .none: return "Ninguno"
-            case .album: return "Del álbum"
-            case .duo: return "Dos colores"
+            case .none: return tr("Ninguno")
+            case .album: return tr("Del álbum")
+            case .duo: return tr("Dos colores")
             }
         }
     }
@@ -23,10 +23,10 @@ extension AppSettings {
 
         var title: String {
             switch self {
-            case .none: return "Ninguno"
-            case .thin: return "Fino"
-            case .thick: return "Grueso, del color de acento"
-            case .neon: return "Neón"
+            case .none: return tr("Ninguno")
+            case .thin: return tr("Fino")
+            case .thick: return tr("Grueso, del color de acento")
+            case .neon: return tr("Neón")
             }
         }
     }
@@ -36,9 +36,9 @@ extension AppSettings {
 
         var title: String {
             switch self {
-            case .none: return "Ninguna"
-            case .grain: return "Grano"
-            case .lines: return "Líneas"
+            case .none: return tr("Ninguna")
+            case .grain: return tr("Grano")
+            case .lines: return tr("Líneas")
             }
         }
     }
@@ -48,9 +48,9 @@ extension AppSettings {
 
         var title: String {
             switch self {
-            case .auto: return "La de siempre"
-            case .none: return "Ninguna"
-            case .strong: return "Marcada"
+            case .auto: return tr("La de siempre")
+            case .none: return tr("Ninguna")
+            case .strong: return tr("Marcada")
             }
         }
     }
@@ -61,13 +61,13 @@ extension AppSettings {
 
         var title: String {
             switch self {
-            case .cover: return "Portada"
-            case .visualizer: return "Visualizador"
-            case .remaining: return "Tiempo que falta"
-            case .title: return "Título"
-            case .clock: return "Hora"
-            case .battery: return "Batería"
-            case .nothing: return "Nada"
+            case .cover: return tr("Portada")
+            case .visualizer: return tr("Visualizador")
+            case .remaining: return tr("Tiempo que falta")
+            case .title: return tr("Título")
+            case .clock: return tr("Hora")
+            case .battery: return tr("Batería")
+            case .nothing: return tr("Nada")
             }
         }
     }

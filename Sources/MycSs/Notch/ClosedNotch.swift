@@ -51,7 +51,7 @@ struct ClosedNotch: View {
                 .transition(.blurReplace.combined(with: .opacity))
             }
             if layout.kind == .timer {
-                TimerRow(timer: services.timer)
+                TimerRow(timer: services.timer, phase: services.focus.cycle?.phase)
                     .frame(height: NotchGeometry.timerRow, alignment: .top)
                     .transition(.blurReplace.combined(with: .opacity))
             }
@@ -179,6 +179,8 @@ struct ClosedNotch: View {
                             .foregroundStyle(notification.tintColor)
                             .contentTransition(.numericText())
                             .lineLimit(1)
+                            // «Desconectado» is wider than its side of the notch.
+                            .minimumScaleFactor(0.75)
                     } else {
                         Text(notification.appName)
                             .font(.system(size: 10.5, weight: .medium))
@@ -267,12 +269,14 @@ struct NotificationIcon: View {
 /// text), so it fits however small the notch is drawn.
 struct TimerRow: View {
     @Bindable var timer: TimerModel
+    /// What the time is for, when it counts a focus (spec 030).
+    var phase: FocusCycle.Phase?
 
     var body: some View {
         HStack(spacing: 6) {
-            Image(systemName: timer.state == .paused ? "pause.fill" : "timer")
+            Image(systemName: timer.state == .paused ? "pause.fill" : (phase?.symbol ?? "timer"))
                 .font(.system(size: 11 * NotchGeometry.closedText, weight: .semibold))
-                .foregroundStyle(brandYellow)
+                .foregroundStyle(phase?.isRest == true ? .green : brandYellow)
             Text(timer.text)
                 .font(.system(size: 15 * NotchGeometry.closedText, weight: .semibold, design: .rounded).monospacedDigit())
                 .foregroundStyle(timer.state == .paused ? .white.opacity(0.55) : .white)

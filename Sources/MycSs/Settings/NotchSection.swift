@@ -7,9 +7,9 @@ enum NotchSection: String, CaseIterable {
 
     var title: String {
         switch self {
-        case .look: return "Aspecto"
-        case .content: return "Contenido"
-        case .motion: return "Movimiento"
+        case .look: return tr("Aspecto")
+        case .content: return tr("Contenido")
+        case .motion: return tr("Movimiento")
         }
     }
 

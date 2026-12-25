@@ -56,6 +56,12 @@ final class NotificationsModel {
     @ObservationIgnored private var isReading = false
     @ObservationIgnored private var readAgain = false
 
+    /// What MycSs says and the notch answers. Returns whether it did.
+    @ObservationIgnored var openOwn: ((NotchNotification) -> Bool)?
+
+    /// There is no notch on any display (spec 029): what arrives is only kept, and macOS says it.
+    @ObservationIgnored var isNotchAway = false
+
     /// Where the database is. A test can point it somewhere else.
     @ObservationIgnored var overridePath: String? = ProcessInfo.processInfo.environment["MYCSS_NOTIFICATION_DB"]
 
@@ -64,11 +70,11 @@ final class NotificationsModel {
         // The settings previews and the pictures show a history of their own.
         history = [
             NotchNotification(id: 3, bundleID: "com.apple.MobileSMS", title: "Marta", subtitle: "",
-                              body: "¿Comemos hoy?", date: Date().addingTimeInterval(-120)),
-            NotchNotification(id: 2, bundleID: "com.apple.mail", title: "Factura de noviembre", subtitle: "",
-                              body: "Adjunto el PDF", date: Date().addingTimeInterval(-1500)),
-            NotchNotification(id: 1, bundleID: "com.apple.iCal", title: "Examen a las 13:25", subtitle: "",
-                              body: "En 1 hora", date: Date().addingTimeInterval(-3600)),
+                              body: tr("¿Comemos hoy?"), date: Date().addingTimeInterval(-120)),
+            NotchNotification(id: 2, bundleID: "com.apple.mail", title: tr("Factura de noviembre"), subtitle: "",
+                              body: tr("Adjunto el PDF"), date: Date().addingTimeInterval(-1500)),
+            NotchNotification(id: 1, bundleID: "com.apple.iCal", title: tr("Examen a las 13:25"), subtitle: "",
+                              body: tr("En 1 hora"), date: Date().addingTimeInterval(-3600)),
         ]
     }
 
@@ -205,6 +211,8 @@ final class NotificationsModel {
         // MycSs's own notice of a new version opens the page that has the download.
         if notification.kind == "update" {
             SettingsWindowController.shared.showAbout()
+        } else if openOwn?(notification) == true {
+            // The notch itself has where to go.
         } else if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: notification.bundleID) {
             NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
         }
@@ -305,6 +313,7 @@ final class NotificationsModel {
             history.insert(item, at: 0)
             scheduleSave()
             if history.count > historyLimit { history.removeLast(history.count - historyLimit) }
+            guard !isNotchAway else { continue }
             current = item
             onNotification?(item)
             if rule.hidesBanner, isRunning, overridePath == nil { banners.close(matching: item) }

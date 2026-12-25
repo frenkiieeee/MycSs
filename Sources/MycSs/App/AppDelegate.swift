@@ -31,6 +31,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         ) { [weak self] _ in
             MainActor.assumeIsolated {
                 self?.updateStatusItemVisibility()
+                self?.followLanguage()
                 self?.notchController?.settingsChanged()
                 self?.beatSoon()
             }
@@ -147,6 +148,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    /// The language of what is already drawn.
+    private var shownLanguage = Language.current
+
+    /// Another language: what does not watch the settings is made again (spec 028).
+    @MainActor
+    private func followLanguage() {
+        guard shownLanguage != Language.current else { return }
+        shownLanguage = Language.current
+        Log.line("language: \(Language.current.rawValue)")
+        installMenu()
+        // Outside the notification that says it, which comes in the middle of a click.
+        DispatchQueue.main.async { [weak self] in
+            MainActor.assumeIsolated { self?.notchController?.languageChanged() }
+        }
+    }
+
     // MARK: - Menu bar
 
     /// Hides the menu bar icon when the user asked and the notch is on: the notch
@@ -201,7 +218,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let menu = NSMenu()
 
         let state = NSMenuItem(
-            title: lockState.isLocked ? "Bloqueada" : "Desbloqueada",
+            title: lockState.isLocked ? tr("Bloqueada") : tr("Desbloqueada"),
             action: nil,
             keyEquivalent: ""
         )
@@ -212,7 +229,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         // Whether the overlay shows at all.
         let enabled = NSMenuItem(
-            title: "Overlay en pantalla de bloqueo",
+            title: tr("Overlay en pantalla de bloqueo"),
             action: #selector(toggleEnabled),
             keyEquivalent: ""
         )
@@ -221,7 +238,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(enabled)
 
         // Display behaviour.
-        let displayItem = NSMenuItem(title: "Pantalla", action: nil, keyEquivalent: "")
+        let displayItem = NSMenuItem(title: tr("Pantalla"), action: nil, keyEquivalent: "")
         let displayMenu = NSMenu()
         for mode in AppSettings.DisplayMode.allCases {
             let item = NSMenuItem(
@@ -238,9 +255,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(displayItem)
 
         // Which player to follow, and a quick move to the next one (spec 014).
-        let playerItem = NSMenuItem(title: "Reproductor", action: nil, keyEquivalent: "")
+        let playerItem = NSMenuItem(title: tr("Reproductor"), action: nil, keyEquivalent: "")
         let playerMenu = NSMenu()
-        let next = NSMenuItem(title: "Pasar al siguiente", action: #selector(nextPlayer), keyEquivalent: "")
+        let next = NSMenuItem(title: tr("Pasar al siguiente"), action: #selector(nextPlayer), keyEquivalent: "")
         next.target = self
         playerMenu.addItem(next)
         playerMenu.addItem(.separator())
@@ -256,7 +273,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         // The lyrics as a screensaver. The shortcut is shown next to it.
         let lyrics = NSMenuItem(
-            title: "Letras",
+            title: tr("Letras"),
             action: #selector(togglePresentation),
             keyEquivalent: AppSettings.shared.hotKeyEnabled ? AppSettings.shared.hotKeyCharacter : ""
         )
@@ -265,19 +282,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(lyrics)
 
         // For a song whose lyrics run early or late (spec 020).
-        let adjustItem = NSMenuItem(title: "Ajustar esta letra", action: nil, keyEquivalent: "")
+        let adjustItem = NSMenuItem(title: tr("Ajustar esta letra"), action: nil, keyEquivalent: "")
         let adjustMenu = NSMenu()
-        let current = NSMenuItem(title: "Esta canción: sin ajuste", action: nil, keyEquivalent: "")
+        let current = NSMenuItem(title: tr("Esta canción: sin ajuste"), action: nil, keyEquivalent: "")
         current.isEnabled = false
         adjustMenu.addItem(current)
-        for (title, step) in [("Adelantar 0,25 s", 0.25), ("Atrasar 0,25 s", -0.25), ("Quitar el ajuste", 0.0)] {
+        for (title, step) in [(tr("Adelantar 0,25 s"), 0.25), (tr("Atrasar 0,25 s"), -0.25), (tr("Quitar el ajuste"), 0.0)] {
             let item = NSMenuItem(title: title, action: #selector(adjustLyrics(_:)), keyEquivalent: "")
             item.target = self
             item.representedObject = step
             adjustMenu.addItem(item)
         }
         adjustMenu.addItem(.separator())
-        let again = NSMenuItem(title: "Buscar la letra otra vez", action: #selector(searchLyricsAgain), keyEquivalent: "")
+        let again = NSMenuItem(title: tr("Buscar la letra otra vez"), action: #selector(searchLyricsAgain), keyEquivalent: "")
         again.target = self
         adjustMenu.addItem(again)
         adjustMenu.delegate = self
@@ -286,14 +303,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         // The notch, for a screen where it rests hidden or that has no cut-out (spec 017).
         if AppSettings.shared.notchEnabled {
-            let notchItem = NSMenuItem(title: "Abrir el notch", action: #selector(toggleNotch), keyEquivalent: "")
+            let notchItem = NSMenuItem(title: tr("Abrir el notch"), action: #selector(toggleNotch), keyEquivalent: "")
             notchItem.target = self
             menu.addItem(notchItem)
         }
 
         // Development aid: show the overlay without locking the screen.
         let preview = NSMenuItem(
-            title: "Vista previa (sin bloquear)",
+            title: tr("Vista previa (sin bloquear)"),
             action: #selector(togglePreview),
             keyEquivalent: "p"
         )
@@ -303,7 +320,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(.separator())
 
         let preferences = NSMenuItem(
-            title: "Preferencias…",
+            title: tr("Preferencias…"),
             action: #selector(openPreferences),
             keyEquivalent: ","
         )
@@ -312,14 +329,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         let newer = MainActor.assumeIsolated { UpdateChecker.shared.available?.version }
         let update = NSMenuItem(
-            title: newer.map { "Actualizar a la \($0)…" } ?? "Buscar actualizaciones…",
+            title: newer.map { tr("Actualizar a la \($0)…") } ?? tr("Buscar actualizaciones…"),
             action: #selector(checkForUpdates),
             keyEquivalent: ""
         )
         update.target = self
         menu.addItem(update)
 
-        let quit = NSMenuItem(title: "Salir", action: #selector(quit), keyEquivalent: "q")
+        let quit = NSMenuItem(title: tr("Salir"), action: #selector(quit), keyEquivalent: "q")
         quit.target = self
         menu.addItem(quit)
 
@@ -437,7 +454,7 @@ extension AppDelegate: NSMenuDelegate {
         Task { @MainActor in
             let key = await overlayController.sharedModel.currentTrackKey()
             let value = key.flatMap { AppSettings.shared.lyricsSongOffsets[$0] }
-            item.title = value.map { String(format: "Esta canción: %+.2f s", $0) } ?? "Esta canción: sin ajuste"
+            item.title = value.map { tr("Esta canción: \(String(format: "%+.2f", $0)) s") } ?? tr("Esta canción: sin ajuste")
         }
     }
 }

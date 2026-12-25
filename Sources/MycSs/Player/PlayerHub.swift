@@ -23,10 +23,10 @@ final class PlayerHub: PlayerSource {
 
         var title: String {
             switch self {
-            case .automatic: return "Automático"
+            case .automatic: return tr("Automático")
             case .spotify: return "Spotify"
             case .appleMusic: return "Apple Music"
-            case .browser: return "Navegador"
+            case .browser: return tr("Navegador")
             }
         }
 

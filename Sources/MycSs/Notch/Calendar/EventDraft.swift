@@ -8,12 +8,12 @@ struct EventDraft: Equatable {
 
         var title: String {
             switch self {
-            case .none: return "No se repite"
-            case .daily: return "Cada día"
-            case .weekly: return "Cada semana"
-            case .biweekly: return "Cada dos semanas"
-            case .monthly: return "Cada mes"
-            case .yearly: return "Cada año"
+            case .none: return tr("No se repite")
+            case .daily: return tr("Cada día")
+            case .weekly: return tr("Cada semana")
+            case .biweekly: return tr("Cada dos semanas")
+            case .monthly: return tr("Cada mes")
+            case .yearly: return tr("Cada año")
             }
         }
     }
@@ -23,13 +23,13 @@ struct EventDraft: Equatable {
 
         var title: String {
             switch self {
-            case .none: return "Sin aviso"
-            case .atTime: return "A la hora"
-            case .fiveMinutes: return "5 min antes"
-            case .quarter: return "15 min antes"
-            case .halfHour: return "30 min antes"
-            case .hour: return "1 h antes"
-            case .day: return "1 día antes"
+            case .none: return tr("Sin aviso")
+            case .atTime: return tr("A la hora")
+            case .fiveMinutes: return tr("5 min antes")
+            case .quarter: return tr("15 min antes")
+            case .halfHour: return tr("30 min antes")
+            case .hour: return tr("1 h antes")
+            case .day: return tr("1 día antes")
             }
         }
     }
@@ -111,10 +111,24 @@ enum QuickTextParser {
         "octubre", "noviembre", "diciembre",
     ]
 
+    private static let englishMonths = [
+        "january", "february", "march", "april", "may", "june", "july", "august", "september",
+        "october", "november", "december",
+    ]
+
     static func parse(_ text: String, now: Date = Date(), calendar: Calendar = .current) -> Result {
         var rest = " " + text + " "
         var result = Result(title: "")
         let today = calendar.startOfDay(for: now)
+
+        /// That day of the month, this year or, if it has passed, the next.
+        func dayOf(_ number: Int, month: Int) -> Date? {
+            var parts = calendar.dateComponents([.year], from: today)
+            parts.month = month
+            parts.day = number
+            guard let day = calendar.date(from: parts) else { return nil }
+            return day < today ? calendar.date(byAdding: .year, value: 1, to: day) : day
+        }
 
         /// Takes the first match of a pattern out of the text and gives its groups.
         func take(_ pattern: String) -> [String]? {
@@ -142,6 +156,7 @@ enum QuickTextParser {
             }
         }
 
+        let inEnglish = englishMonths.joined(separator: "|")
         if take(#"(?<=\s)(pasado mañana|day after tomorrow)(?=\s)"#) != nil {
             result.day = calendar.date(byAdding: .day, value: 2, to: today)
         } else if take(#"(?<=\s)(mañana|tomorrow)(?=\s)"#) != nil {
@@ -150,12 +165,12 @@ enum QuickTextParser {
             result.day = today
         } else if let g = take(#"(?<=\s)(?:el\s+)?(\d{1,2})\s+de\s+([a-záéíóú]+)(?=\s)"#),
                   let number = Int(g[1]), let month = months.firstIndex(of: g[2].lowercased()) {
-            var parts = calendar.dateComponents([.year], from: today)
-            parts.month = month + 1
-            parts.day = number
-            if let day = calendar.date(from: parts) {
-                result.day = day < today ? calendar.date(byAdding: .year, value: 1, to: day) : day
-            }
+            result.day = dayOf(number, month: month + 1)
+        } else if let g = take(#"(?<=\s)(?:on\s+)?("# + inEnglish + #")\s+(\d{1,2})(?:st|nd|rd|th)?(?=\s)"#)
+                    ?? take(#"(?<=\s)(?:on\s+)?(?:the\s+)?(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?("# + inEnglish + #")(?=\s)"#)
+                        .map({ [$0[0], $0[2], $0[1]] }),
+                  let number = Int(g[2]), let month = englishMonths.firstIndex(of: g[1].lowercased()) {
+            result.day = dayOf(number, month: month + 1)
         } else {
             let names = weekdays.keys.joined(separator: "|")
             if let g = take(#"(?<=\s)(?:el\s+|on\s+|next\s+)?("# + names + #")(?=\s)"#),

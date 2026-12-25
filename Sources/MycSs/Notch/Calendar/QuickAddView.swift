@@ -17,16 +17,16 @@ struct QuickAddView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             if model.isEditing {
-                Text("Editar evento").font(.system(size: 13, weight: .bold))
+                Text(tr("Editar evento")).font(.system(size: 13, weight: .bold))
             } else {
-                Picker("Tipo", selection: $model.kind) {
+                Picker(tr("Tipo"), selection: $model.kind) {
                     ForEach(QuickAddModel.Kind.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
             }
 
-            TextField(model.kind == .event ? "Comida con Marta mañana 14:00" : "Comprar pan mañana 9:00", text: $model.title)
+            TextField(model.kind == .event ? tr("Comida con Marta mañana 14:00") : tr("Comprar pan mañana 9:00"), text: $model.title)
                 .textFieldStyle(.plain)
                 .font(.system(size: 15, weight: .semibold))
                 .padding(.horizontal, 10)
@@ -56,13 +56,13 @@ struct QuickAddView: View {
 
             HStack {
                 if model.isEditing {
-                    Button(model.confirmingDelete ? "Confirmar borrado" : "Eliminar", role: .destructive, action: delete)
+                    Button(model.confirmingDelete ? tr("Confirmar borrado") : tr("Eliminar"), role: .destructive, action: delete)
                         .foregroundStyle(.red)
                 }
                 Spacer()
-                Button("Cancelar", action: cancel)
+                Button(tr("Cancelar"), action: cancel)
                     .keyboardShortcut(.cancelAction)
-                Button(model.isEditing ? "Guardar" : "Crear", action: save)
+                Button(model.isEditing ? tr("Guardar") : tr("Crear"), action: save)
                     .keyboardShortcut(.defaultAction)
                     .tint(brandYellow)
             }
@@ -94,27 +94,27 @@ struct QuickAddView: View {
     private var times: some View {
         VStack(alignment: .leading, spacing: 6) {
             if model.kind == .event {
-                Toggle("Todo el día", isOn: $model.draft.allDay)
+                Toggle(tr("Todo el día"), isOn: $model.draft.allDay)
                     .toggleStyle(.checkbox)
                 if model.draft.allDay {
-                    DatePicker("Hasta", selection: Binding(get: { model.draft.end }, set: { model.draft.setEnd($0) }),
+                    DatePicker(tr("Hasta"), selection: Binding(get: { model.draft.end }, set: { model.draft.setEnd($0) }),
                                displayedComponents: .date)
                 } else {
                     HStack {
-                        DatePicker("Inicio", selection: Binding(get: { model.draft.start }, set: { model.pick(start: $0) }),
+                        DatePicker(tr("Inicio"), selection: Binding(get: { model.draft.start }, set: { model.pick(start: $0) }),
                                    displayedComponents: .hourAndMinute)
                         Spacer()
-                        DatePicker("Fin", selection: Binding(get: { model.draft.end }, set: { model.draft.setEnd($0) }),
+                        DatePicker(tr("Fin"), selection: Binding(get: { model.draft.end }, set: { model.draft.setEnd($0) }),
                                    displayedComponents: [.date, .hourAndMinute])
                     }
                     clashNote
                 }
             } else {
                 HStack {
-                    Toggle("Con hora", isOn: $model.withTime)
+                    Toggle(tr("Con hora"), isOn: $model.withTime)
                         .toggleStyle(.checkbox)
                     if model.withTime {
-                        DatePicker("Hora", selection: Binding(get: { model.draft.start }, set: { model.pick(start: $0) }),
+                        DatePicker(tr("Hora"), selection: Binding(get: { model.draft.start }, set: { model.pick(start: $0) }),
                                    displayedComponents: .hourAndMinute)
                             .labelsHidden()
                     }
@@ -131,7 +131,7 @@ struct QuickAddView: View {
         DayStrip(draft: model.draft, events: sameDay.filter { !$0.isAllDay && $0.id != model.editing?.id })
         if let first = clashes.first {
             Label(
-                clashes.count == 1 ? "Se solapa con «\(first.title)»" : "Se solapa con \(clashes.count) eventos",
+                clashes.count == 1 ? tr("Se solapa con «\(first.title)»") : tr("Se solapa con \(clashes.count) eventos"),
                 systemImage: "exclamationmark.triangle.fill")
                 .font(.system(size: 11, weight: .medium))
                 .foregroundStyle(.orange)
@@ -141,7 +141,7 @@ struct QuickAddView: View {
 
     private var eventFields: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Picker("Calendario", selection: $model.draft.calendarID) {
+            Picker(tr("Calendario"), selection: $model.draft.calendarID) {
                 ForEach(model.calendars) { calendar in
                     Label {
                         Text(calendar.title)
@@ -157,36 +157,36 @@ struct QuickAddView: View {
                 HStack(spacing: 5) {
                     Image(systemName: model.showMore ? "chevron.down" : "chevron.right")
                         .font(.system(size: 9, weight: .bold))
-                    Text("Más opciones")
+                    Text(tr("Más opciones"))
                 }
                 .foregroundStyle(.white.opacity(0.7))
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             if model.showMore {
-                line("Lugar", $model.draft.location)
-                Picker("Repetir", selection: $model.draft.repetition) {
+                line(tr("Lugar"), $model.draft.location)
+                Picker(tr("Repetir"), selection: $model.draft.repetition) {
                     ForEach(EventDraft.Repetition.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
-                Picker("Aviso", selection: $model.draft.alert) {
+                Picker(tr("Aviso"), selection: $model.draft.alert) {
                     ForEach(EventDraft.Alert.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
-                line("Enlace", $model.draft.link)
-                line("Notas", $model.draft.notes, lines: 3)
+                line(tr("Enlace"), $model.draft.link)
+                line(tr("Notas"), $model.draft.notes, lines: 3)
             }
         }
     }
 
     private var reminderFields: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Picker("Lista", selection: $model.listID) {
+            Picker(tr("Lista"), selection: $model.listID) {
                 ForEach(model.lists, id: \.id) { Text($0.title).tag($0.id) }
             }
-            Picker("Prioridad", selection: $model.priority) {
-                Text("Ninguna").tag(0)
-                Text("Baja").tag(9)
-                Text("Media").tag(5)
-                Text("Alta").tag(1)
+            Picker(tr("Prioridad"), selection: $model.priority) {
+                Text(tr("Ninguna")).tag(0)
+                Text(tr("Baja")).tag(9)
+                Text(tr("Media")).tag(5)
+                Text(tr("Alta")).tag(1)
             }
         }
     }
@@ -223,11 +223,15 @@ private struct MonthView: View {
                 Set(agenda.events(from: first, to: end).map { calendar.startOfDay(for: $0.start) })
             }
         } ?? []
-        let symbols = calendar.veryShortStandaloneWeekdaySymbols
+        let symbols = {
+            var named = calendar
+            named.locale = Language.locale
+            return named.veryShortStandaloneWeekdaySymbols
+        }()
 
         VStack(spacing: 4) {
             HStack {
-                Text(model.month.formatted(.dateTime.month(.wide).year()))
+                Text(model.month.formatted(.dateTime.month(.wide).year().locale(Language.locale)))
                     .font(.system(size: 13, weight: .bold))
                 Spacer()
                 arrow("chevron.left", -1)

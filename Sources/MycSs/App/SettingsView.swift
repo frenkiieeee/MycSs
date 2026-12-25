@@ -25,6 +25,13 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
         show()
     }
 
+    /// Opens on a part of the notch's page.
+    func show(notchTab: NotchSettingsNav.Tab) {
+        SettingsNavigation.shared.selection = .notch
+        NotchSettingsNav.shared.tab = notchTab
+        show()
+    }
+
     func show() {
         if let window {
             window.makeKeyAndOrderFront(nil)
@@ -64,13 +71,13 @@ enum SettingsSection: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .general: return "General"
-        case .styles: return "Estilos"
-        case .notch: return "Notch"
-        case .lyrics: return "Letras"
-        case .clock: return "Reloj"
-        case .appearance: return "Apariencia"
-        case .about: return "Acerca de"
+        case .general: return tr("General")
+        case .styles: return tr("Estilos")
+        case .notch: return tr("Notch")
+        case .lyrics: return tr("Letras")
+        case .clock: return tr("Reloj")
+        case .appearance: return tr("Apariencia")
+        case .about: return tr("Acerca de")
         }
     }
 
@@ -161,7 +168,7 @@ struct SettingsView: View {
                 Button(role: .destructive) {
                     NSApp.terminate(nil)
                 } label: {
-                    Label("Salir de MycSs", systemImage: "power")
+                    Label(tr("Salir de MycSs"), systemImage: "power")
                         .frame(maxWidth: .infinity)
                 }
                 .controlSize(.large)
@@ -169,18 +176,27 @@ struct SettingsView: View {
             }
             .navigationSplitViewColumnWidth(min: 190, ideal: 210, max: 250)
         } detail: {
-            switch nav.selection ?? .general {
-            case .general: GeneralSettingsPage()
-            case .styles: StylesSettingsPage()
-            case .notch: NotchSettingsPage()
-            case .lyrics: LyricsSettingsTab()
-            case .clock: ClockSettingsPage()
-            case .appearance: AppearanceSettingsTab()
-            case .about: AboutSettingsPage()
-            }
+            SettingsPage(section: nav.selection ?? .general)
         }
         .tint(brandYellow)
         .frame(minWidth: 780, minHeight: 560)
+    }
+}
+
+/// The page of one section.
+struct SettingsPage: View {
+    let section: SettingsSection
+
+    var body: some View {
+        switch section {
+        case .general: GeneralSettingsPage()
+        case .styles: StylesSettingsPage()
+        case .notch: NotchSettingsPage()
+        case .lyrics: LyricsSettingsTab()
+        case .clock: ClockSettingsPage()
+        case .appearance: AppearanceSettingsTab()
+        case .about: AboutSettingsPage()
+        }
     }
 }
 
@@ -210,94 +226,94 @@ struct LyricsSettingsTab: View {
             OverlayPreviewCard()
                 .padding(.horizontal)
             Form {
-                Section("Fuente") {
-                    TextField("Buscar fuente", text: $filter.text)
+                Section(tr("Fuente")) {
+                    TextField(tr("Buscar fuente"), text: $filter.text)
                         .textFieldStyle(.roundedBorder)
 
-                    Picker("Tipo de letra", selection: $settings.fontName) {
+                    Picker(tr("Tipo de letra"), selection: $settings.fontName) {
                         ForEach(filteredFonts.prefix(300)) { entry in
                             Text(entry.displayName).tag(entry.postScriptName)
                         }
                     }
 
                     HStack {
-                        Text("Tamaño")
+                        Text(tr("Tamaño"))
                         Slider(value: $settings.fontSize, in: 18...96)
                         Text("\(Int(settings.fontSize))")
                             .monospacedDigit()
                             .frame(width: 34, alignment: .trailing)
                     }
 
-                    LabeledContent("Vista previa") {
-                        Text("Así se van a ver las letras")
+                    LabeledContent(tr("Vista previa")) {
+                        Text(tr("Así se van a ver las letras"))
                             .font(Font(settings.lyricsFont))
                             .lineLimit(1)
                     }
                 }
 
-                Section("Resaltado") {
-                    Picker("Efecto", selection: $settings.lyricEffect) {
+                Section(tr("Resaltado")) {
+                    Picker(tr("Efecto"), selection: $settings.lyricEffect) {
                         ForEach(AppSettings.LyricEffect.allCases, id: \.self) { effect in
                             Text(effect.title).tag(effect)
                         }
                     }
 
-                    Text("""
+                    Text(tr("""
                     «Línea completa» marca la línea que se está cantando completa, \
                     sin seguir palabra por palabra. «Palabra a palabra» ilumina la \
                     palabra exacta. «Palabra destacada» además agranda la palabra que \
                     se está cantando.
-                    """)
+                    """))
                     .font(.callout)
                     .foregroundStyle(.secondary)
                 }
 
-                Section("Profundidad") {
-                    Toggle("Reducir y desenfocar las líneas lejanas, como Apple Music", isOn: $settings.lyricsDepth)
+                Section(tr("Profundidad")) {
+                    Toggle(tr("Reducir y desenfocar las líneas lejanas, como Apple Music"), isOn: $settings.lyricsDepth)
                 }
 
-                Section("Timing de las palabras") {
-                    Picker("Distribución", selection: $settings.wordTiming) {
+                Section(tr("Timing de las palabras")) {
+                    Picker(tr("Distribución"), selection: $settings.wordTiming) {
                         ForEach(AppSettings.WordTiming.allCases, id: \.self) { timing in
                             Text(timing.title).tag(timing)
                         }
                     }
 
-                    Text("""
+                    Text(tr("""
                     «Proporcional a la letra» reparte el tiempo según el tamaño de \
                     cada palabra, y las pausas quedan vacías: la letra termina de \
                     iluminarse cuando termina de cantarse, en vez de avanzar lento \
                     durante el silencio.
-                    """)
+                    """))
                     .font(.callout)
                     .foregroundStyle(.secondary)
                 }
 
-                Section("Sincronía") {
+                Section(tr("Sincronía")) {
                     HStack {
-                        Text("Adelantar o atrasar la letra")
+                        Text(tr("Adelantar o atrasar la letra"))
                         Slider(value: $settings.lyricsOffsetGlobal, in: -2...2)
                         Text(String(format: "%+.2f s", settings.lyricsOffsetGlobal))
                             .monospacedDigit()
                             .frame(width: 58, alignment: .trailing)
                     }
                     HStack {
-                        Button("Sin ajuste") { settings.lyricsOffsetGlobal = 0 }
+                        Button(tr("Sin ajuste")) { settings.lyricsOffsetGlobal = 0 }
                             .disabled(settings.lyricsOffsetGlobal == 0)
-                        Button("Olvidar los ajustes por canción") { settings.lyricsSongOffsets = [:] }
+                        Button(tr("Olvidar los ajustes por canción")) { settings.lyricsSongOffsets = [:] }
                             .disabled(settings.lyricsSongOffsets.isEmpty)
                     }
 
-                    Text("""
+                    Text(tr("""
                     En positivo la letra va antes. Sirve si tus auriculares o altavoces suenan con \
                     retraso. Para una sola canción, usa «Ajustar esta letra» en el menú de MycSs.
-                    """)
+                    """))
                     .font(.callout)
                     .foregroundStyle(.secondary)
                 }
 
-                Section("Cambio de canción") {
-                    Picker("Animación", selection: $settings.songTransition) {
+                Section(tr("Cambio de canción")) {
+                    Picker(tr("Animación"), selection: $settings.songTransition) {
                         ForEach(AppSettings.SongTransition.allCases, id: \.self) { kind in
                             Text(kind.title).tag(kind)
                         }
@@ -305,7 +321,7 @@ struct LyricsSettingsTab: View {
 
                     if settings.songTransition != .off {
                         HStack {
-                            Text("Duración")
+                            Text(tr("Duración"))
                             Slider(value: $settings.songTransitionSeconds, in: 0.25...1.8)
                             Text(String(format: "%.1f s", settings.songTransitionSeconds))
                                 .monospacedDigit()
@@ -313,13 +329,13 @@ struct LyricsSettingsTab: View {
                         }
                     }
 
-                    Text("""
+                    Text(tr("""
                     Al pasar a otra canción, la letra vieja sale, la portada nueva entra \
                     sobre la anterior, el título cambia y la letra nueva entra desde abajo. \
                     Si una de las dos no tiene letra, la portada se mueve al centro o \
                     vuelve a su sitio sin cortes. Usa «Cambiar canción» en la vista previa \
                     para verlo, y «Con letra» y «Sin letra» para ver cada caso.
-                    """)
+                    """))
                     .font(.callout)
                     .foregroundStyle(.secondary)
                 }
@@ -343,24 +359,24 @@ struct AppearanceSettingsTab: View {
             OverlayPreviewCard(showsEntranceButton: true)
                 .padding(.horizontal)
             Form {
-                Section("Fondo") {
-                    Picker("Estilo", selection: $settings.backgroundMode) {
+                Section(tr("Fondo")) {
+                    Picker(tr("Estilo"), selection: $settings.backgroundMode) {
                         ForEach(BackgroundView.Mode.allCases, id: \.self) { mode in
                             Text(mode.title).tag(mode)
                         }
                     }
 
-                    Toggle("Usar los colores del álbum", isOn: $settings.useArtworkColours)
+                    Toggle(tr("Usar los colores del álbum"), isOn: $settings.useArtworkColours)
 
-                    Text("""
+                    Text(tr("""
                     Con esta opción apagada se usa un color fijo en lugar del que \
                     viene de la portada.
-                    """)
+                    """))
                     .font(.callout)
                     .foregroundStyle(.secondary)
 
                     HStack {
-                        Text("Velocidad")
+                        Text(tr("Velocidad"))
                         Slider(value: $settings.animationIntensity, in: 0...2)
                         Text(String(format: "%.1fx", settings.animationIntensity))
                             .monospacedDigit()
@@ -368,7 +384,7 @@ struct AppearanceSettingsTab: View {
                     }
 
                     HStack {
-                        Text("Transición entre canciones")
+                        Text(tr("Transición entre canciones"))
                         Slider(value: $settings.crossFadeSeconds, in: 0...4)
                         Text(String(format: "%.1fs", settings.crossFadeSeconds))
                             .monospacedDigit()
@@ -376,48 +392,48 @@ struct AppearanceSettingsTab: View {
                     }
                 }
 
-                Section("Volumen y brillo en el bloqueo") {
-                    Toggle("Mostrar el indicador al cambiar el volumen o el brillo", isOn: $settings.lockHUD)
+                Section(tr("Volumen y brillo en el bloqueo")) {
+                    Toggle(tr("Mostrar el indicador al cambiar el volumen o el brillo"), isOn: $settings.lockHUD)
                     if settings.lockHUD {
-                        Picker("Animación", selection: $settings.lockHUDAnimation) {
+                        Picker(tr("Animación"), selection: $settings.lockHUDAnimation) {
                             ForEach(AppSettings.LockHUDAnimation.allCases, id: \.self) { Text($0.title).tag($0) }
                         }
                     }
-                    Text("""
+                    Text(tr("""
                     Sale arriba a la derecha solo con la pantalla bloqueada (con el \
                     notch y su indicador activados, y el permiso de Accesibilidad), \
                     con el mismo estilo y número que en el notch. Prueba cada animación \
                     con «Probar volumen» en la vista previa.
-                    """)
+                    """))
                     .font(.callout)
                     .foregroundStyle(.secondary)
                 }
 
-                Section("Aparición") {
-                    Picker("Entrada", selection: $settings.entranceAnimation) {
+                Section(tr("Aparición")) {
+                    Picker(tr("Entrada"), selection: $settings.entranceAnimation) {
                         ForEach(AppSettings.Entrance.allCases, id: \.self) { entrance in
                             Text(entrance.title).tag(entrance)
                         }
                     }
 
-                    Text("""
+                    Text(tr("""
                     Define cómo aparece la app sobre la pantalla de bloqueo, para \
                     que no salte de golpe.
-                    """)
+                    """))
                     .font(.callout)
                     .foregroundStyle(.secondary)
                 }
 
-                Section("Contenido") {
-                    Toggle("Mostrar el reloj", isOn: $settings.showClock)
-                    Toggle("Mostrar la portada del álbum", isOn: $settings.showArtwork)
-                    Toggle("Mostrar título y artista", isOn: $settings.showTrackInfo)
-                    Toggle("Mostrar el reproductor (anterior, pausa, siguiente y progreso)", isOn: $settings.showPlayerControls)
-                    Toggle("Centrar la portada cuando la canción no tiene letra", isOn: $settings.centerCoverWithoutLyrics)
-                    Toggle("Portada a la derecha y letra a la izquierda", isOn: $settings.coverOnRight)
+                Section(tr("Contenido")) {
+                    Toggle(tr("Mostrar el reloj"), isOn: $settings.showClock)
+                    Toggle(tr("Mostrar la portada del álbum"), isOn: $settings.showArtwork)
+                    Toggle(tr("Mostrar título y artista"), isOn: $settings.showTrackInfo)
+                    Toggle(tr("Mostrar el reproductor (anterior, pausa, siguiente y progreso)"), isOn: $settings.showPlayerControls)
+                    Toggle(tr("Centrar la portada cuando la canción no tiene letra"), isOn: $settings.centerCoverWithoutLyrics)
+                    Toggle(tr("Portada a la derecha y letra a la izquierda"), isOn: $settings.coverOnRight)
 
                     HStack {
-                        Text("Tamaño de la portada")
+                        Text(tr("Tamaño de la portada"))
                         Slider(value: $settings.artworkSize, in: 160...700)
                         Text("\(Int(settings.artworkSize))")
                             .monospacedDigit()
@@ -442,51 +458,68 @@ struct GeneralSettingsPage: View {
     var body: some View {
         let _ = revision.value
         Form {
-            Section("Reproductor") {
-                Picker("Seguir a", selection: $settings.playerPreference) {
+            Section(tr("Idioma")) {
+                Picker(tr("Idioma"), selection: $settings.language) {
+                    ForEach(Language.Choice.allCases, id: \.self) { choice in
+                        Text(choice.title).tag(choice)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+
+                Text(tr("""
+                Los menús, los ajustes y el notch cambian al momento. Los avisos y \
+                permisos de macOS, la próxima vez que abras MycSs.
+                """))
+                .font(.callout)
+                .foregroundStyle(.secondary)
+            }
+
+            Section(tr("Reproductor")) {
+                Picker(tr("Seguir a"), selection: $settings.playerPreference) {
                     ForEach(PlayerHub.Preference.allCases, id: \.self) { preference in
                         Text(preference.title).tag(preference)
                     }
                 }
                 .pickerStyle(.segmented)
 
-                Text("""
+                Text(tr("""
                 En «Automático» MycSs sigue al reproductor que esté sonando, y se \
                 queda con el mismo mientras siga sonando. Con varios a la vez, el \
                 icono de la portada en el notch (o «Reproductor» en el menú) pasa al \
                 siguiente. macOS pide permiso la primera vez que lee cada uno.
-                """)
+                """))
                 .font(.callout)
                 .foregroundStyle(.secondary)
 
-                Toggle("Incluir el navegador en «Automático»", isOn: $settings.browserMedia)
+                Toggle(tr("Incluir el navegador en «Automático»"), isOn: $settings.browserMedia)
                 if settings.browserMedia {
                     BrowserStatusList()
                 }
 
-                LabeledContent("Portadas") {
-                    Button("Borrar las guardadas") {
+                LabeledContent(tr("Portadas")) {
+                    Button(tr("Borrar las guardadas")) {
                         Task { await CoverProvider.shared.clearCache() }
                     }
                 }
             }
 
-            Section("Letras en pantalla completa") {
-                LabeledContent("Atajo de teclado") {
+            Section(tr("Letras en pantalla completa")) {
+                LabeledContent(tr("Atajo de teclado")) {
                     HotKeyRecorder()
                         .frame(width: 150, height: 26)
                 }
 
-                Picker("Abrir solas tras", selection: $settings.idleMinutes) {
-                    Text("Nunca").tag(0)
+                Picker(tr("Abrir solas tras"), selection: $settings.idleMinutes) {
+                    Text(tr("Nunca")).tag(0)
                     ForEach([1, 2, 5, 10, 15, 30], id: \.self) { minutes in
-                        Text("\(minutes) min sin usar la Mac").tag(minutes)
+                        Text(tr("\(minutes) min sin usar la Mac")).tag(minutes)
                     }
                 }
 
-                Toggle("Salir con Esc o con un clic fuera de las letras", isOn: $settings.dismissOnEscapeOrClick)
+                Toggle(tr("Salir con Esc o con un clic fuera de las letras"), isOn: $settings.dismissOnEscapeOrClick)
 
-                Text("""
+                Text(tr("""
                 Funciona como un salvapantallas: las letras cubren el escritorio. \
                 Se abren con el atajo o desde el menú de la barra, en «Letras», y se \
                 cierran con Esc, con un clic fuera de las letras o con el mismo \
@@ -494,13 +527,13 @@ struct GeneralSettingsPage: View {
                 tecla o movimiento del ratón. En la pantalla de bloqueo, Esc o un \
                 clic fuera de las letras dejan ver la pantalla de bloqueo normal \
                 hasta el siguiente bloqueo.
-                """)
+                """))
                 .font(.callout)
                 .foregroundStyle(.secondary)
             }
 
-            Section("Inicio") {
-                Toggle("Abrir MycSs al iniciar sesión", isOn: Binding(
+            Section(tr("Inicio", context: "sesión")) {
+                Toggle(tr("Abrir MycSs al iniciar sesión"), isOn: Binding(
                     get: { login.isEnabled },
                     set: { login.set($0) }
                 ))
@@ -512,50 +545,50 @@ struct GeneralSettingsPage: View {
                 }
             }
 
-            Section("Restaurar valores") {
+            Section(tr("Restaurar valores")) {
                 HStack {
-                    Button("Letras y reloj") { SettingsReset.reset([.lyrics]) }
-                    Button("Notch") { SettingsReset.reset([.notch]) }
-                    Button("Todo") { SettingsReset.reset([.lyrics, .notch]) }
+                    Button(tr("Letras y reloj")) { SettingsReset.reset([.lyrics]) }
+                    Button(tr("Notch")) { SettingsReset.reset([.notch]) }
+                    Button(tr("Todo")) { SettingsReset.reset([.lyrics, .notch]) }
                     Spacer()
                     if undo.canUndo {
-                        Button("Deshacer") { undo.undo() }
+                        Button(tr("Deshacer")) { undo.undo() }
                     }
                 }
-                Text("""
+                Text(tr("""
                 Vuelve a los valores de fábrica de la apariencia de las letras, el reloj \
                 y el notch. No toca tus estilos guardados, el atajo ni la energía, y \
                 «Deshacer» lo deja como estaba.
-                """)
+                """))
                 .font(.callout)
                 .foregroundStyle(.secondary)
             }
 
-            Section("Pantalla de bloqueo") {
-                Toggle("Mostrar letras al bloquear la Mac", isOn: $settings.overlayEnabled)
+            Section(tr("Pantalla de bloqueo")) {
+                Toggle(tr("Mostrar letras al bloquear la Mac"), isOn: $settings.overlayEnabled)
 
-                Picker("Pantalla", selection: $settings.displayMode) {
+                Picker(tr("Pantalla"), selection: $settings.displayMode) {
                     ForEach(AppSettings.DisplayMode.allCases, id: \.self) { mode in
                         Text(mode.title).tag(mode)
                     }
                 }
 
                 if settings.displayMode == .sleepAfterMinutes {
-                    Picker("Minutos", selection: $settings.sleepAfterMinutes) {
+                    Picker(tr("Minutos"), selection: $settings.sleepAfterMinutes) {
                         ForEach([1, 5, 10, 15, 30, 60], id: \.self) { minutes in
-                            Text("\(minutes) min").tag(minutes)
+                            Text(tr("\(minutes) min")).tag(minutes)
                         }
                     }
                 }
 
-                Toggle("Con batería, dejar que se apague", isOn: $settings.displayOffOnBattery)
+                Toggle(tr("Con batería, dejar que se apague"), isOn: $settings.displayOffOnBattery)
 
-                Text("""
+                Text(tr("""
                 «Mientras suene música» deja que la pantalla se apague como siempre a \
                 los 2 minutos de pausar. «Mantener» la deja encendida sin límite y \
                 «apagar», hasta el tiempo indicado. Vale también para las letras en \
                 pantalla completa.
-                """)
+                """))
                 .font(.callout)
                 .foregroundStyle(.secondary)
             }
@@ -575,7 +608,7 @@ struct StylesSettingsPage: View {
             OverlayPreviewCard()
                 .padding(.horizontal)
             Form {
-                StyleListSection(domain: .lyrics, title: "Estilos de las letras")
+                StyleListSection(domain: .lyrics, title: tr("Estilos de las letras"))
             }
             .formStyle(.grouped)
         }
@@ -597,18 +630,18 @@ struct ClockSettingsPage: View {
             OverlayPreviewCard(clockCycle: true)
                 .padding(.horizontal)
             Form {
-                Section("Reloj") {
-                    Toggle("Mostrar el reloj", isOn: $settings.showClock)
-                    Toggle("Mostrar la fecha", isOn: $settings.clockShowDate)
+                Section(tr("Reloj")) {
+                    Toggle(tr("Mostrar el reloj"), isOn: $settings.showClock)
+                    Toggle(tr("Mostrar la fecha"), isOn: $settings.clockShowDate)
 
-                    Picker("Alineación", selection: $settings.clockAlignment) {
+                    Picker(tr("Alineación"), selection: $settings.clockAlignment) {
                         ForEach(AppSettings.ClockAlignment.allCases, id: \.self) { alignment in
                             Text(alignment.title).tag(alignment)
                         }
                     }
 
                     HStack {
-                        Text("Tamaño")
+                        Text(tr("Tamaño"))
                         Slider(value: $settings.clockSize, in: 48...200)
                         Text("\(Int(settings.clockSize))")
                             .monospacedDigit()
@@ -616,39 +649,39 @@ struct ClockSettingsPage: View {
                     }
                 }
 
-                Section("Ocultar el reloj") {
-                Toggle("Quitar el reloj unos segundos después de abrir las letras", isOn: $settings.clockAutoHide)
+                Section(tr("Ocultar el reloj")) {
+                Toggle(tr("Quitar el reloj unos segundos después de abrir las letras"), isOn: $settings.clockAutoHide)
                 if settings.clockAutoHide {
                     HStack {
-                        Text("Tiempo antes de quitarlo")
+                        Text(tr("Tiempo antes de quitarlo"))
                         Slider(value: $settings.clockAutoHideSeconds, in: 1...30, step: 1)
                         Text("\(Int(settings.clockAutoHideSeconds)) s")
                             .monospacedDigit()
                             .frame(width: 40, alignment: .trailing)
                     }
-                    Toggle("Que vuelva al mover el ratón", isOn: $settings.clockRevealOnMove)
+                    Toggle(tr("Que vuelva al mover el ratón"), isOn: $settings.clockRevealOnMove)
                 }
-                Text("""
+                Text(tr("""
                 Con las letras en pantalla, el reloj se va suavemente tras el tiempo \
                 elegido y todo lo demás sube a su sitio. «Repetir» en la vista previa \
                 lo enseña. Para no tener reloj nunca, apaga «Mostrar el reloj».
-                """)
+                """))
                 .font(.callout)
                 .foregroundStyle(.secondary)
             }
 
-            Section("Tipografía") {
-                    Picker("Familia", selection: $settings.clockDesign) {
+            Section(tr("Tipografía")) {
+                    Picker(tr("Familia"), selection: $settings.clockDesign) {
                         ForEach(AppSettings.ClockDesign.allCases, id: \.self) { design in
                             Text(design.title).tag(design)
                         }
                     }
-                    Picker("Grosor", selection: $settings.clockWeight) {
+                    Picker(tr("Grosor"), selection: $settings.clockWeight) {
                         ForEach(AppSettings.ClockWeight.allCases, id: \.self) { weight in
                             Text(weight.title).tag(weight)
                         }
                     }
-                    Picker("Color", selection: $settings.clockColor) {
+                    Picker(tr("Color"), selection: $settings.clockColor) {
                         ForEach(AppSettings.ClockColor.allCases, id: \.self) { color in
                             Text(color.title).tag(color)
                         }
@@ -675,21 +708,21 @@ struct AboutSettingsPage: View {
                 .frame(width: 180, height: 180)
             Text("MycSs")
                 .font(.system(size: 34, weight: .heavy, design: .rounded))
-            Text("Versión \(AppVersion.display)")
+            Text(tr("Versión \(AppVersion.display)"))
                 .foregroundStyle(.secondary)
-            Text("Una capa creativa para tu Mac, por Frenkiieeee.")
+            Text(tr("Una capa creativa para tu Mac, por Frenkiieeee."))
                 .foregroundStyle(.secondary)
 
             updateRow
 
             HStack {
-                Button("Permisos de Automatización…") {
+                Button(tr("Permisos de Automatización…")) {
                     if let url = URL(string:
                         "x-apple.systempreferences:com.apple.preference.security?Privacy_Automation") {
                         NSWorkspace.shared.open(url)
                     }
                 }
-                Button("Abrir el registro") {
+                Button(tr("Abrir el registro")) {
                     NSWorkspace.shared.open(URL(fileURLWithPath:
                         NSHomeDirectory() + "/Library/Logs/MycSs.log"))
                 }
@@ -699,7 +732,7 @@ struct AboutSettingsPage: View {
             }
             .padding(.top, 8)
 
-            Button("Salir de MycSs", role: .destructive) { NSApp.terminate(nil) }
+            Button(tr("Salir de MycSs"), role: .destructive) { NSApp.terminate(nil) }
             Spacer()
         }
         .frame(maxWidth: .infinity)
@@ -712,38 +745,38 @@ struct AboutSettingsPage: View {
         VStack(spacing: 6) {
             switch updates.state {
             case .idle, .upToDate, .failed:
-                Button("Buscar actualizaciones") { updates.check() }
+                Button(tr("Buscar actualizaciones")) { updates.check() }
             case .checking:
                 ProgressView().controlSize(.small)
             case .available(let release):
                 HStack {
-                    Button("Descargar \(release.version)") {
+                    Button(tr("Descargar \(release.version)")) {
                         NSWorkspace.shared.open(release.download ?? release.page)
                     }
                     .buttonStyle(.borderedProminent)
-                    Button("Ver novedades") { NSWorkspace.shared.open(release.page) }
-                    Button("Buscar de nuevo") { updates.check() }
+                    Button(tr("Ver novedades")) { NSWorkspace.shared.open(release.page) }
+                    Button(tr("Buscar de nuevo")) { updates.check() }
                 }
             }
             switch updates.state {
             case .upToDate:
-                note("Tienes la última versión.")
+                note(tr("Tienes la última versión."))
             case .available(let release):
-                note("""
+                note(tr("""
                 Hay una versión nueva: \(release.version). Abre el archivo descargado, arrastra MycSs a \
                 Aplicaciones, reemplaza y vuelve a abrirla. Si macOS no la deja abrir: Ajustes del \
                 Sistema, Privacidad y seguridad, «Abrir igualmente». Con Homebrew: brew upgrade --cask mycss
-                """)
+                """))
             case .failed(let reason):
                 note(reason)
             default:
                 EmptyView()
             }
-            Toggle("Avisarme cuando haya una versión nueva", isOn: $settings.updateCheckAutomatic)
+            Toggle(tr("Avisarme cuando haya una versión nueva"), isOn: $settings.updateCheckAutomatic)
                 .toggleStyle(.checkbox)
             note(settings.updateLastCheck.map {
-                "Última comprobación: \($0.formatted(date: .abbreviated, time: .shortened))"
-            } ?? "Comprueba una vez al día en GitHub, sin enviar datos tuyos.")
+                tr("Última comprobación: \($0.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: Language.locale)))")
+            } ?? tr("Comprueba una vez al día en GitHub, sin enviar datos tuyos."))
         }
     }
 
@@ -781,22 +814,22 @@ private struct BrowserStatusList: View {
         ForEach(installed) { browser in
             LabeledContent(browser.name.replacingOccurrences(of: " Browser", with: "")) {
                 switch access.state(browser) {
-                case .working: Text("Funciona").foregroundStyle(Color.green)
-                case .needsJavaScript: Text("Falta activar JavaScript").foregroundStyle(Color.orange)
-                case .denied: Text("Falta el permiso").foregroundStyle(Color.orange)
-                case .unknown: Text("Ábrelo y pon algo a sonar").foregroundStyle(.secondary)
+                case .working: Text(tr("Funciona")).foregroundStyle(Color.green)
+                case .needsJavaScript: Text(tr("Falta activar JavaScript")).foregroundStyle(Color.orange)
+                case .denied: Text(tr("Falta el permiso")).foregroundStyle(Color.orange)
+                case .unknown: Text(tr("Ábrelo y pon algo a sonar")).foregroundStyle(.secondary)
                 }
             }
         }
         if installed.contains(where: { access.state($0) == .denied }) {
-            Button("Abrir Automatización…") {
+            Button(tr("Abrir Automatización…")) {
                 if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Automation") {
                     NSWorkspace.shared.open(url)
                 }
             }
         }
-        DisclosureGroup("Cómo activarlo") {
-            Text("""
+        DisclosureGroup(tr("Cómo activarlo")) {
+            Text(rich: """
             Cada navegador tiene que dejar que MycSs lea la pestaña que suena. **Chrome, Brave, \
             Edge y Vivaldi:** menú Ver › Opciones para desarrolladores › «Permitir JavaScript \
             desde eventos de Apple». **Safari:** Ajustes › Avanzado › «Mostrar funciones para \

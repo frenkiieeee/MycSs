@@ -24,7 +24,7 @@ struct TimerRuler: View {
                     timer.start(minutes: timer.rulerMinutes)
                     NotchHaptics.tick()
                 } label: {
-                    Text("Iniciar")
+                    Text(tr("Iniciar"))
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(Self.amber)
                         .padding(.horizontal, 13)

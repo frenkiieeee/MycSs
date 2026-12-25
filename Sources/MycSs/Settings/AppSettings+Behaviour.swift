@@ -15,8 +15,8 @@ extension AppSettings {
 
         var title: String {
             switch self {
-            case .hover: return "Al pasar el puntero"
-            case .click: return "Con un clic"
+            case .hover: return tr("Al pasar el puntero")
+            case .click: return tr("Con un clic")
             }
         }
     }
@@ -58,9 +58,9 @@ extension AppSettings {
 
         var title: String {
             switch self {
-            case .small: return "Solo sobre el notch"
-            case .normal: return "Normal"
-            case .large: return "Amplia"
+            case .small: return tr("Solo sobre el notch")
+            case .normal: return tr("Normal")
+            case .large: return tr("Amplia")
             }
         }
 
@@ -94,9 +94,9 @@ extension AppSettings {
 
         var title: String {
             switch self {
-            case .both: return "Notch y sistema"
-            case .notch: return "Solo notch"
-            case .system: return "Solo sistema"
+            case .both: return tr("Notch y sistema")
+            case .notch: return tr("Solo notch")
+            case .system: return tr("Solo sistema")
             }
         }
 

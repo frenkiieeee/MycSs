@@ -44,7 +44,7 @@ struct ShelfPage: View {
                 VStack(spacing: 7) {
                     Image(systemName: "tray.and.arrow.down")
                         .font(.system(size: 22, weight: .medium))
-                    Text("Suelta archivos aquí")
+                    Text(tr("Suelta archivos aquí"))
                         .font(.system(size: 13, weight: .medium))
                 }
                 .foregroundStyle(.white.opacity(notch.shelfTargeted ? 0.95 : 0.45))

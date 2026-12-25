@@ -15,9 +15,9 @@ extension NotchHUD {
     /// What it is called.
     var title: String {
         switch kind {
-        case .volume: return "Volumen"
-        case .brightness: return "Brillo"
-        case .keyboard: return "Luz del teclado"
+        case .volume: return tr("Volumen")
+        case .brightness: return tr("Brillo")
+        case .keyboard: return tr("Luz del teclado")
         }
     }
 
@@ -67,7 +67,7 @@ struct KeyboardLightIcon: View {
                 .offset(y: -size * 0.42)
         }
         .frame(width: size * 1.75, height: size * 1.6)
-        .accessibilityLabel("Luz del teclado")
+        .accessibilityLabel(tr("Luz del teclado"))
     }
 }
 

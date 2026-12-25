@@ -83,10 +83,10 @@ extension AppSettings {
 
         var title: String {
             switch self {
-            case .smooth: return "Suave"
-            case .bouncy: return "Elástica"
-            case .snappy: return "Rápida"
-            case .slow: return "Lenta"
+            case .smooth: return tr("Suave")
+            case .bouncy: return tr("Elástica")
+            case .snappy: return tr("Rápida")
+            case .slow: return tr("Lenta")
             }
         }
     }
@@ -111,10 +111,10 @@ extension AppSettings {
 
         var title: String {
             switch self {
-            case .together: return "A la vez"
-            case .sidesFirst: return "Primero a los lados, luego hacia abajo"
-            case .drop: return "Gota"
-            case .unfold: return "Desplegar"
+            case .together: return tr("A la vez")
+            case .sidesFirst: return tr("Primero a los lados, luego hacia abajo")
+            case .drop: return tr("Gota")
+            case .unfold: return tr("Desplegar")
             case .zoom: return "Zoom"
             }
         }
@@ -134,8 +134,8 @@ extension AppSettings {
 
         var title: String {
             switch self {
-            case .sides: return "Hacia los lados"
-            case .drop: return "Hacia abajo"
+            case .sides: return tr("Hacia los lados")
+            case .drop: return tr("Hacia abajo")
             }
         }
     }
@@ -154,8 +154,8 @@ extension AppSettings {
 
         var title: String {
             switch self {
-            case .builtIn: return "Solo la pantalla de la Mac"
-            case .all: return "Todas las pantallas"
+            case .builtIn: return tr("Solo la pantalla de la Mac")
+            case .all: return tr("Todas las pantallas")
             }
         }
     }
@@ -192,14 +192,14 @@ extension AppSettings {
 
         var title: String {
             switch self {
-            case .bars: return "Barras"
-            case .wave: return "Onda"
-            case .dots: return "Puntos"
-            case .mirror: return "Espejo"
-            case .filled: return "Onda rellena"
-            case .beat: return "Latido"
-            case .particles: return "Partículas"
-            case .off: return "Ninguno"
+            case .bars: return tr("Barras")
+            case .wave: return tr("Onda")
+            case .dots: return tr("Puntos")
+            case .mirror: return tr("Espejo")
+            case .filled: return tr("Onda rellena")
+            case .beat: return tr("Latido")
+            case .particles: return tr("Partículas")
+            case .off: return tr("Ninguno")
             }
         }
     }
@@ -219,11 +219,11 @@ extension AppSettings {
 
         var title: String {
             switch self {
-            case .bar: return "Barra"
-            case .slider: return "Deslizador"
-            case .ring: return "Anillo"
-            case .segments: return "Segmentos"
-            case .minimal: return "Solo el número"
+            case .bar: return tr("Barra")
+            case .slider: return tr("Deslizador")
+            case .ring: return tr("Anillo")
+            case .segments: return tr("Segmentos")
+            case .minimal: return tr("Solo el número")
             }
         }
     }
@@ -244,10 +244,10 @@ extension AppSettings {
 
         var title: String {
             switch self {
-            case .counting: return "Cuenta paso a paso"
-            case .wheel: return "Dígitos que ruedan"
-            case .fixed: return "Fijo"
-            case .hidden: return "Oculto"
+            case .counting: return tr("Cuenta paso a paso")
+            case .wheel: return tr("Dígitos que ruedan")
+            case .fixed: return tr("Fijo")
+            case .hidden: return tr("Oculto")
             }
         }
     }
@@ -263,9 +263,9 @@ extension AppSettings {
 
         var title: String {
             switch self {
-            case .smooth: return "Suave"
-            case .elastic: return "Elástico"
-            case .glide: return "Deslizante"
+            case .smooth: return tr("Suave")
+            case .elastic: return tr("Elástico")
+            case .glide: return tr("Deslizante")
             }
         }
     }
@@ -286,10 +286,10 @@ extension AppSettings {
 
         var title: String {
             switch self {
-            case .grow: return "Crece desde el notch"
-            case .pop: return "Rebote"
-            case .slide: return "Desliza desde arriba"
-            case .fade: return "Fundido"
+            case .grow: return tr("Crece desde el notch")
+            case .pop: return tr("Rebote")
+            case .slide: return tr("Desliza desde arriba")
+            case .fade: return tr("Fundido")
             }
         }
     }
@@ -306,13 +306,13 @@ extension AppSettings {
 
         var title: String {
             switch self {
-            case .album: return "Color del álbum"
-            case .yellow: return "Amarillo MycSs"
-            case .white: return "Blanco"
-            case .amber: return "Ámbar"
-            case .sky: return "Cielo"
-            case .rose: return "Rosa"
-            case .custom: return "Propio"
+            case .album: return tr("Color del álbum")
+            case .yellow: return tr("Amarillo MycSs")
+            case .white: return tr("Blanco")
+            case .amber: return tr("Ámbar")
+            case .sky: return tr("Cielo")
+            case .rose: return tr("Rosa")
+            case .custom: return tr("Propio")
             }
         }
     }
@@ -331,9 +331,9 @@ extension AppSettings {
 
         var title: String {
             switch self {
-            case .pill: return "Mini isla en la barra"
-            case .attached: return "Pegada arriba, como un notch"
-            case .island: return "Isla flotante bajo la barra"
+            case .pill: return tr("Mini isla en la barra")
+            case .attached: return tr("Pegada arriba, como un notch")
+            case .island: return tr("Isla flotante bajo la barra")
             }
         }
     }
@@ -349,8 +349,8 @@ extension AppSettings {
 
         var title: String {
             switch self {
-            case .hidden: return "No se ve nada"
-            case .visible: return "Siempre visible"
+            case .hidden: return tr("No se ve nada")
+            case .visible: return tr("Siempre visible")
             }
         }
     }
@@ -379,9 +379,9 @@ extension AppSettings {
 
         var title: String {
             switch self {
-            case .solid: return "Sólida"
-            case .glass: return "Cristal"
-            case .tinted: return "Cristal teñido"
+            case .solid: return tr("Sólida")
+            case .glass: return tr("Cristal")
+            case .tinted: return tr("Cristal teñido")
             }
         }
     }
@@ -409,8 +409,8 @@ extension AppSettings {
 
         var title: String {
             switch self {
-            case .presets: return "Cuatro botones"
-            case .ruler: return "Regla que se arrastra"
+            case .presets: return tr("Cuatro botones")
+            case .ruler: return tr("Regla que se arrastra")
             }
         }
     }
@@ -436,11 +436,11 @@ extension AppSettings {
 
         var title: String {
             switch self {
-            case .rounded: return "Cuadrada"
-            case .vinyl: return "Disco que gira"
-            case .record: return "Vinilo con brazo"
+            case .rounded: return tr("Cuadrada")
+            case .vinyl: return tr("Disco que gira")
+            case .record: return tr("Vinilo con brazo")
             case .cd: return "CD"
-            case .cassette: return "Casete"
+            case .cassette: return tr("Casete")
             }
         }
     }
@@ -451,11 +451,11 @@ extension AppSettings {
 
         var title: String {
             switch self {
-            case .grow: return "Crecer"
-            case .drop: return "Caer y rodar"
-            case .flash: return "Destello"
-            case .wave: return "Onda"
-            case .none: return "Ninguna"
+            case .grow: return tr("Crecer")
+            case .drop: return tr("Caer y rodar")
+            case .flash: return tr("Destello")
+            case .wave: return tr("Onda")
+            case .none: return tr("Ninguna")
             }
         }
     }
@@ -477,17 +477,22 @@ extension AppSettings {
         case calendar, reminders, timer, system, clipboard
         /// The last notifications (spec 012).
         case notifications
+        /// Spec 030.
+        case focus, note, mirror
 
         var id: String { rawValue }
 
         var title: String {
             switch self {
-            case .calendar: return "Calendario"
-            case .reminders: return "Recordatorios"
-            case .timer: return "Temporizador"
-            case .system: return "Batería y sistema"
-            case .clipboard: return "Portapapeles"
-            case .notifications: return "Notificaciones"
+            case .calendar: return tr("Calendario")
+            case .reminders: return tr("Recordatorios")
+            case .timer: return tr("Temporizador")
+            case .system: return tr("Batería y sistema")
+            case .clipboard: return tr("Portapapeles")
+            case .notifications: return tr("Notificaciones")
+            case .focus: return tr("Enfoque")
+            case .note: return tr("Nota")
+            case .mirror: return tr("Espejo")
             }
         }
 
@@ -499,6 +504,9 @@ extension AppSettings {
             case .system: return "battery.75percent"
             case .clipboard: return "doc.on.clipboard"
             case .notifications: return "bell.badge"
+            case .focus: return "target"
+            case .note: return "square.and.pencil"
+            case .mirror: return "web.camera"
             }
         }
     }
@@ -514,11 +522,14 @@ extension AppSettings {
         set { defaults.set(newValue.map(\.rawValue).joined(separator: ","), forKey: SettingKey.notchWidgets) }
     }
 
+    /// More do not leave room for the title next to their icons.
+    static let widgetLimit = 6
+
     func isNotchWidgetOn(_ widget: NotchWidget) -> Bool { notchWidgets.contains(widget) }
 
     func setNotchWidget(_ widget: NotchWidget, on: Bool) {
         var list = notchWidgets
-        if on, !list.contains(widget) { list.append(widget) }
+        if on, !list.contains(widget), list.count < Self.widgetLimit { list.append(widget) }
         if !on { list.removeAll { $0 == widget } }
         notchWidgets = list.isEmpty ? [.calendar] : list
     }

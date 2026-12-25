@@ -46,13 +46,13 @@ struct ChordRecorder: NSViewRepresentable {
         override var acceptsFirstResponder: Bool { true }
 
         func refreshTitle() {
-            title = chord?.label ?? "Sin atajo"
+            title = chord?.label ?? tr("Sin atajo")
         }
 
         @objc private func beginRecording() {
             guard !isRecording else { return }
             isRecording = true
-            title = "Pulsa el atajo…"
+            title = tr("Pulsa el atajo…")
             window?.makeFirstResponder(self)
 
             // The tap hears the media keys; the monitor, the rest when there is no tap.

@@ -50,7 +50,7 @@ struct NotchNotification: Identifiable, Equatable, Codable {
     /// are counted instead of read one by one.
     func headline(count: Int) -> String {
         guard symbolName == nil, count >= NotificationQueue.summarizeFrom else { return shownHeadline }
-        return "\(count) avisos de \(appName)"
+        return tr("\(count) avisos de \(appName)")
     }
 
     /// What the notch writes: with «Mostrar el contenido» off, only who and that
@@ -59,7 +59,7 @@ struct NotchNotification: Identifiable, Equatable, Codable {
         symbolName != nil || AppSettings.shared.notchNotificationShowBody ? headline : appName
     }
     var shownDetail: String {
-        symbolName != nil || AppSettings.shared.notchNotificationShowBody ? detail : "Nueva notificación"
+        symbolName != nil || AppSettings.shared.notchNotificationShowBody ? detail : tr("Nueva notificación")
     }
 
     // MARK: - Apps

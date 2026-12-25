@@ -93,9 +93,9 @@ extension AppSettings {
 
         var title: String {
             switch self {
-            case .line: return "Línea completa"
-            case .word: return "Palabra a palabra"
-            case .fisheye: return "Palabra destacada"
+            case .line: return tr("Línea completa")
+            case .word: return tr("Palabra a palabra")
+            case .fisheye: return tr("Palabra destacada")
             }
         }
     }
@@ -139,8 +139,8 @@ extension AppSettings {
 
         var title: String {
             switch self {
-            case .even: return "Proporcional a la longitud"
-            case .weighted: return "Proporcional a la letra"
+            case .even: return tr("Proporcional a la longitud")
+            case .weighted: return tr("Proporcional a la letra")
             }
         }
     }
@@ -229,9 +229,9 @@ extension AppSettings {
 
         var title: String {
             switch self {
-            case .fade: return "Aparecer suave"
-            case .fall: return "Caer desde arriba"
-            case .rise: return "Subir desde abajo"
+            case .fade: return tr("Aparecer suave")
+            case .fall: return tr("Caer desde arriba")
+            case .rise: return tr("Subir desde abajo")
             }
         }
     }
@@ -242,10 +242,10 @@ extension AppSettings {
 
         var title: String {
             switch self {
-            case .off: return "Sin animación"
-            case .fade: return "Fundido"
-            case .glide: return "Deslizar"
-            case .cinematic: return "Cinematográfica"
+            case .off: return tr("Sin animación")
+            case .fade: return tr("Fundido")
+            case .glide: return tr("Deslizar")
+            case .cinematic: return tr("Cinematográfica")
             }
         }
     }
@@ -285,12 +285,12 @@ extension AppSettings {
 
         var title: String {
             switch self {
-            case .fade: return "Fundido"
-            case .slide: return "Deslizar desde arriba"
-            case .grow: return "Crecer"
-            case .pop: return "Rebote"
-            case .drop: return "Caída con rebote"
-            case .blur: return "Desenfoque"
+            case .fade: return tr("Fundido")
+            case .slide: return tr("Deslizar desde arriba")
+            case .grow: return tr("Crecer")
+            case .pop: return tr("Rebote")
+            case .drop: return tr("Caída con rebote")
+            case .blur: return tr("Desenfoque")
             }
         }
 

@@ -9,18 +9,19 @@ final class NotchSettingsNav {
     static let shared = NotchSettingsNav()
 
     enum Tab: String, CaseIterable, Identifiable {
-        case styles, look, music, indicators, widgets, notifications, system
+        case styles, look, music, indicators, widgets, actions, notifications, system
 
         var id: String { rawValue }
         var title: String {
             switch self {
-            case .styles: return "Estilos"
-            case .look: return "Aspecto"
-            case .music: return "Música"
-            case .indicators: return "Teclas"
-            case .widgets: return "Widgets"
-            case .notifications: return "Avisos"
-            case .system: return "Sistema"
+            case .styles: return tr("Estilos")
+            case .look: return tr("Aspecto")
+            case .music: return tr("Música")
+            case .indicators: return tr("Teclas")
+            case .widgets: return tr("Widgets")
+            case .actions: return tr("Accesos")
+            case .notifications: return tr("Avisos")
+            case .system: return tr("Sistema")
             }
         }
     }
@@ -47,7 +48,7 @@ struct NotchSettingsPage: View {
                 .padding(.horizontal)
             Form {
                 master
-                Picker("Parte", selection: $nav.tab) {
+                Picker(tr("Parte"), selection: $nav.tab) {
                     ForEach(NotchSettingsNav.Tab.allCases) { Text($0.title).tag($0) }
                 }
                 .pickerStyle(.segmented)
@@ -65,16 +66,21 @@ struct NotchSettingsPage: View {
                     content
                 case .music:
                     music
+                    gestures
                 case .indicators:
                     indicators
                     keyboardLight
                 case .widgets:
                     widgets
+                    focus
+                case .actions:
+                    actionsPage
                 case .notifications:
                     notifications
                     macEvents
                     systemBanners
                 case .system:
+                    fullScreen
                     menuBar
                 }
             }
@@ -90,22 +96,22 @@ struct NotchSettingsPage: View {
     // MARK: - Sections
 
     private var looks: some View {
-        StyleListSection(domain: .notch, title: "Estilos del notch")
+        StyleListSection(domain: .notch, title: tr("Estilos del notch"))
     }
 
     private var sizeAndMotion: some View {
         @Bindable var settings = edited
-        return Section("Tamaño y movimiento") {
+        return Section(tr("Tamaño y movimiento")) {
             if !nav.editingIsland {
             HStack {
-                Text("Tamaño del notch cerrado")
+                Text(tr("Tamaño del notch cerrado"))
                 Slider(value: $settings.notchClosedScale, in: 0.5...1.3)
                 Text("\(Int(settings.notchClosedScale * 100)) %")
                     .monospacedDigit()
                     .frame(width: 50, alignment: .trailing)
             }
             HStack {
-                Text("Tamaño del notch abierto")
+                Text(tr("Tamaño del notch abierto"))
                 Slider(value: $settings.notchScale, in: 0.7...1.3)
                 Text("\(Int(settings.notchScale * 100)) %")
                     .monospacedDigit()
@@ -113,15 +119,15 @@ struct NotchSettingsPage: View {
             }
             }
             Group {
-            OptionCards("Movimiento", selection: $settings.notchMotion, options: AppSettings.NotchMotionStyle.allCases,
+            OptionCards(tr("Movimiento"), selection: $settings.notchMotion, options: AppSettings.NotchMotionStyle.allCases,
                         label: \.title, preview: OptionPreview.motion)
-            OptionCards("Al abrirse", selection: $settings.notchOpenStyle, options: AppSettings.NotchOpenStyle.allCases,
-                        label: { $0 == .sidesFirst ? "A los lados, luego abajo" : $0.title }, preview: OptionPreview.openStyle)
-            OptionCards("Canción nueva", selection: $settings.notchPeekStyle, options: AppSettings.NotchPeekStyle.allCases,
+            OptionCards(tr("Al abrirse"), selection: $settings.notchOpenStyle, options: AppSettings.NotchOpenStyle.allCases,
+                        label: { $0 == .sidesFirst ? tr("A los lados, luego abajo") : $0.title }, preview: OptionPreview.openStyle)
+            OptionCards(tr("Canción nueva"), selection: $settings.notchPeekStyle, options: AppSettings.NotchPeekStyle.allCases,
                         label: \.title, preview: OptionPreview.peek)
             if settings.notchPeekStyle == .sides {
                 HStack {
-                    Text("Ancho hacia los lados")
+                    Text(tr("Ancho hacia los lados"))
                     Slider(value: $settings.notchPeekWidth, in: 0.6...2.6)
                     Text("\(Int(settings.notchPeekWidth * 100)) %")
                         .monospacedDigit()
@@ -129,14 +135,14 @@ struct NotchSettingsPage: View {
                 }
             }
             HStack {
-                Text("Duración de la animación")
+                Text(tr("Duración de la animación"))
                 Slider(value: $settings.notchPeekDuration, in: 0.2...1.8)
                 Text(String(format: "%.1f s", settings.notchPeekDuration))
                     .monospacedDigit()
                     .frame(width: 50, alignment: .trailing)
             }
             HStack {
-                Text("Tiempo abierto")
+                Text(tr("Tiempo abierto"))
                 Slider(value: $settings.notchPeekSeconds, in: 1.5...12)
                 Text(String(format: "%.1f s", settings.notchPeekSeconds))
                     .monospacedDigit()
@@ -144,12 +150,12 @@ struct NotchSettingsPage: View {
             }
             }
             .disabled(isInherited(.motion))
-            Text("""
+            Text(tr("""
             El notch cerrado solo cambia de ancho (a los lados del hueco) y de tamaño de lo que \
             lleva; el alto es el del hueco de la pantalla. El reproductor ocupa el 60 % del notch abierto y el widget de la derecha el 40 %. \
             «Primero a los lados» ensancha el notch y después lo baja, como el de boring.notch; \
             «Hacia abajo» muestra el título debajo del hueco.
-            """)
+            """))
             .font(.callout)
             .foregroundStyle(.secondary)
         }
@@ -164,26 +170,26 @@ struct NotchSettingsPage: View {
     }
 
     private var format: some View {
-        Section("Formato") {
-            Picker("Editando", selection: Binding(
+        Section(tr("Formato")) {
+            Picker(tr("Editando"), selection: Binding(
                 get: { nav.editingIsland },
                 set: {
                     nav.editingIsland = $0
                     NotchPreviewState.shared.showsNoNotch = $0
                 }
             )) {
-                Text("Notch").tag(false)
-                Text("Isla dinámica").tag(true)
+                Text(tr("Notch")).tag(false)
+                Text(tr("Isla dinámica")).tag(true)
             }
             .pickerStyle(.segmented)
             if nav.editingIsland {
                 ForEach(NotchSection.allCases, id: \.self) { section in
-                    Toggle("\(section.title) con valores propios", isOn: Binding(
+                    Toggle(tr("\(section.title) con valores propios"), isOn: Binding(
                         get: { settings.islandHasOwn(section) },
                         set: { settings.setIslandOwn(section, $0) }
                     ))
                 }
-                Text("La isla (pantallas sin notch) copia lo del notch hasta que actives sus propios valores.")
+                Text(tr("La isla (pantallas sin notch) copia lo del notch hasta que actives sus propios valores."))
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }
@@ -192,44 +198,44 @@ struct NotchSettingsPage: View {
 
     private var appearance: some View {
         @Bindable var settings = edited
-        return Section("Aspecto") {
+        return Section(tr("Aspecto")) {
             Group {
-                OptionCards("Superficie", selection: $settings.notchSurface, options: AppSettings.NotchSurface.allCases,
+                OptionCards(tr("Superficie"), selection: $settings.notchSurface, options: AppSettings.NotchSurface.allCases,
                             label: \.title, preview: OptionPreview.surface)
                 if settings.notchSurface != .solid {
-                    percentSlider("Transparencia", $settings.notchGlass, 0.15...0.95)
+                    percentSlider(tr("Transparencia"), $settings.notchGlass, 0.15...0.95)
                     if settings.notchSurface == .tinted {
-                        Text("El cristal teñido toma el color de acento de abajo.")
+                        Text(tr("El cristal teñido toma el color de acento de abajo."))
                             .font(.callout)
                             .foregroundStyle(.secondary)
                     }
                 }
-                percentSlider("Esquinas", $settings.notchCorner, 0.7...1.5)
-                OptionCards("Color de acento", selection: $settings.notchAccent, options: AppSettings.NotchAccent.allCases, width: 86,
+                percentSlider(tr("Esquinas"), $settings.notchCorner, 0.7...1.5)
+                OptionCards(tr("Color de acento"), selection: $settings.notchAccent, options: AppSettings.NotchAccent.allCases, width: 86,
                             label: \.title, preview: OptionPreview.accent)
                 if settings.notchAccent == .custom {
-                    colorRow("Tu color de acento", $settings.notchAccentColor)
+                    colorRow(tr("Tu color de acento"), $settings.notchAccentColor)
                 }
-                colorRow("Color de fondo", $settings.notchColor)
-                Picker("Degradado", selection: $settings.notchGradient) {
+                colorRow(tr("Color de fondo"), $settings.notchColor)
+                Picker(tr("Degradado"), selection: $settings.notchGradient) {
                     ForEach(AppSettings.NotchGradient.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
                 if settings.notchGradient == .duo {
-                    colorRow("Segundo color", $settings.notchGradientColor)
+                    colorRow(tr("Segundo color"), $settings.notchGradientColor)
                 }
-                Picker("Borde", selection: $settings.notchBorder) {
+                Picker(tr("Borde"), selection: $settings.notchBorder) {
                     ForEach(AppSettings.NotchBorder.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
-                Toggle("Resplandor mientras suena música", isOn: $settings.notchGlow)
-                Picker("Textura", selection: $settings.notchTexture) {
+                Toggle(tr("Resplandor mientras suena música"), isOn: $settings.notchGlow)
+                Picker(tr("Textura"), selection: $settings.notchTexture) {
                     ForEach(AppSettings.NotchTexture.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
-                Picker("Sombra", selection: $settings.notchShadow) {
+                Picker(tr("Sombra"), selection: $settings.notchShadow) {
                     ForEach(AppSettings.NotchShadow.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
             }
             .disabled(isInherited(.look))
-            Text("En reposo el notch es siempre negro para fundirse con el recorte: los colores aparecen cuando crece, y se oscurecen lo justo para que el texto se lea.")
+            Text(tr("En reposo el notch es siempre negro para fundirse con el recorte: los colores aparecen cuando crece, y se oscurecen lo justo para que el texto se lea."))
                 .font(.callout)
                 .foregroundStyle(.secondary)
         }
@@ -237,32 +243,32 @@ struct NotchSettingsPage: View {
 
     private var content: some View {
         @Bindable var settings = edited
-        return Section("Contenido") {
+        return Section(tr("Contenido")) {
             Group {
-                OptionCards("Portada", selection: $settings.notchCoverShape, options: AppSettings.NotchCoverShape.allCases,
+                OptionCards(tr("Portada"), selection: $settings.notchCoverShape, options: AppSettings.NotchCoverShape.allCases,
                             label: \.title, preview: OptionPreview.cover)
-                OptionCards("Visualizador", selection: $settings.notchVisualizerStyle, options: AppSettings.NotchVisualizerStyle.allCases,
+                OptionCards(tr("Visualizador"), selection: $settings.notchVisualizerStyle, options: AppSettings.NotchVisualizerStyle.allCases,
                             label: \.title, preview: OptionPreview.visualizer)
-                OptionCards("Al empezar la música", selection: $settings.notchMusicEntrance, options: AppSettings.NotchMusicEntrance.allCases,
+                OptionCards(tr("Al empezar la música"), selection: $settings.notchMusicEntrance, options: AppSettings.NotchMusicEntrance.allCases,
                             label: \.title, preview: OptionPreview.entrance)
-                Picker("A la izquierda", selection: $settings.notchLeadingContent) {
+                Picker(tr("A la izquierda"), selection: $settings.notchLeadingContent) {
                     ForEach(AppSettings.NotchSideContent.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
-                Picker("A la derecha", selection: $settings.notchTrailingContent) {
+                Picker(tr("A la derecha"), selection: $settings.notchTrailingContent) {
                     ForEach(AppSettings.NotchSideContent.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
-                percentSlider("Tamaño del texto", $settings.notchTextSize, 0.9...1.2)
+                percentSlider(tr("Tamaño del texto"), $settings.notchTextSize, 0.9...1.2)
             }
             .disabled(isInherited(.content))
             if !nav.editingIsland {
-                OptionCards("Temporizador", selection: $settings.notchTimerStyle, options: AppSettings.NotchTimerStyle.allCases,
+                OptionCards(tr("Temporizador"), selection: $settings.notchTimerStyle, options: AppSettings.NotchTimerStyle.allCases,
                             label: \.title, preview: OptionPreview.timer)
-                Toggle("Que siga el ritmo real de la canción", isOn: $settings.notchReactive)
-                Text("""
+                Toggle(tr("Que siga el ritmo real de la canción"), isOn: $settings.notchReactive)
+                Text(tr("""
                 El ritmo real escucha el audio del sistema solo mientras suena música, lo reduce a \
                 cinco números y lo descarta: no graba ni envía nada. La primera vez, macOS pide el \
                 permiso de grabación de audio del sistema; sin él, las barras usan la animación de siempre.
-                """)
+                """))
                 .font(.callout)
                 .foregroundStyle(.secondary)
             }
@@ -288,26 +294,26 @@ struct NotchSettingsPage: View {
 
     /// What a screen with no cut-out looks like (spec 017).
     private var plainScreens: some View {
-        Section("Pantallas sin notch") {
-            OptionCards("Forma", selection: $settings.notchPlainStyle, options: AppSettings.NotchPlainStyle.allCases,
+        Section(tr("Pantallas sin notch")) {
+            OptionCards(tr("Forma"), selection: $settings.notchPlainStyle, options: AppSettings.NotchPlainStyle.allCases,
                         label: \.title, preview: OptionPreview.plain)
-            OptionCards("En reposo", selection: $settings.notchPlainRest, options: AppSettings.NotchPlainRest.allCases,
+            OptionCards(tr("En reposo"), selection: $settings.notchPlainRest, options: AppSettings.NotchPlainRest.allCases,
                         label: \.title, preview: OptionPreview.rest)
             HStack {
-                Text("Ancho de la zona")
+                Text(tr("Ancho de la zona"))
                 Slider(value: $settings.notchPlainWidth, in: 70...220)
-                Text("\(Int(settings.notchPlainWidth)) pt")
+                Text(tr("\(Int(settings.notchPlainWidth)) pt"))
                     .monospacedDigit()
                     .frame(width: 50, alignment: .trailing)
             }
-            Text("""
+            Text(tr("""
             Vale para un Mac sin notch y para otras pantallas. Por defecto es una mini isla redonda dentro de la barra \
             de menús, siempre visible, que crece hacia abajo con la música, un aviso o el temporizador. «Pegada arriba» \
             la deja como un notch, y la isla flotante la baja justo debajo. Si en reposo no se ve nada, la música la \
             hace aparecer; para abrirla, apunta a ella (o al centro del borde de arriba de la pantalla) o elige «Abrir \
             el notch» en el menú de MycSs. En «Con un clic», púlsala.
             Con «Sin notch» arriba, la vista previa enseña cómo queda aunque tu Mac tenga recorte.
-            """)
+            """))
             .font(.callout)
             .foregroundStyle(.secondary)
         }
@@ -315,13 +321,13 @@ struct NotchSettingsPage: View {
 
     /// The switch for the whole notch, and where it shows. Always on top.
     private var master: some View {
-        Section("Notch") {
-            Toggle("Mostrar el notch de MycSs", isOn: $settings.notchEnabled)
+        Section(tr("Notch")) {
+            Toggle(tr("Mostrar el notch de MycSs"), isOn: $settings.notchEnabled)
             if NSScreen.screens.count > 1 || settings.notchDisplays == .all {
-                Picker("Pantallas", selection: $settings.notchDisplays) {
+                Picker(tr("Pantallas"), selection: $settings.notchDisplays) {
                     ForEach(AppSettings.NotchDisplays.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
-                Text("Con otra pantalla conectada, el notch también sale arriba en el centro, como una píldora. Se abre solo en la pantalla donde pones el puntero.")
+                Text(tr("Con otra pantalla conectada, el notch también sale arriba en el centro, como una píldora. Se abre solo en la pantalla donde pones el puntero."))
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }
@@ -330,28 +336,28 @@ struct NotchSettingsPage: View {
 
     /// How fast it opens and closes, and what a drag of files does (spec 013).
     private var openAndClose: some View {
-        Section("Apertura y cierre") {
-            Picker("Abrir", selection: $settings.notchOpenTrigger) {
+        Section(tr("Apertura y cierre")) {
+            Picker(tr("Abrir"), selection: $settings.notchOpenTrigger) {
                 ForEach(AppSettings.NotchOpenTrigger.allCases, id: \.self) { Text($0.title).tag($0) }
             }
             .pickerStyle(.segmented)
             if settings.notchOpenTrigger == .hover {
-                seconds("Esperar antes de abrir", value: $settings.notchOpenDelay, in: 0...1)
+                seconds(tr("Esperar antes de abrir"), value: $settings.notchOpenDelay, in: 0...1)
             }
-            seconds("Esperar antes de cerrar", value: $settings.notchCloseDelay, in: 0...2)
+            seconds(tr("Esperar antes de cerrar"), value: $settings.notchCloseDelay, in: 0...2)
 
-            Toggle("Abrir la bandeja al arrastrar archivos", isOn: $settings.notchDragOpen)
+            Toggle(tr("Abrir la bandeja al arrastrar archivos"), isOn: $settings.notchDragOpen)
             if settings.notchDragOpen {
-                seconds("Mantener los archivos encima", value: $settings.notchDragDelay, in: 0...1.5)
-                Picker("Zona de arrastre", selection: $settings.notchDragZone) {
+                seconds(tr("Mantener los archivos encima"), value: $settings.notchDragDelay, in: 0...1.5)
+                Picker(tr("Zona de arrastre"), selection: $settings.notchDragZone) {
                     ForEach(AppSettings.NotchDragZone.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
             }
-            Text("""
+            Text(tr("""
             Con «Con un clic» el notch solo se abre al pulsarlo. La bandeja se abre cuando \
             arrastras archivos y los mantienes sobre el notch el tiempo elegido; un clic \
             sostenido o un arrastre de otra cosa ya no la abren.
-            """)
+            """))
             .font(.callout)
             .foregroundStyle(.secondary)
         }
@@ -368,48 +374,48 @@ struct NotchSettingsPage: View {
     }
 
     private var music: some View {
-        Section("Música") {
-            Toggle("Portada y visualizador a los lados mientras suena", isOn: $settings.notchWings)
-            Toggle("Plegar el notch cuando no suena nada", isOn: $settings.notchHideWhenIdle)
-            Toggle("Mostrar título y artista al cambiar de canción", isOn: $settings.notchPeek)
+        Section(tr("Música")) {
+            Toggle(tr("Portada y visualizador a los lados mientras suena"), isOn: $settings.notchWings)
+            Toggle(tr("Plegar el notch cuando no suena nada"), isOn: $settings.notchHideWhenIdle)
+            Toggle(tr("Mostrar título y artista al cambiar de canción"), isOn: $settings.notchPeek)
         }
     }
 
     private var indicators: some View {
-        Section("Volumen y brillo") {
-            Toggle("Mostrar el volumen y el brillo en el notch", isOn: $settings.notchHUD)
-            OptionCards("Indicador", selection: $settings.notchHUDStyle, options: AppSettings.NotchHUDStyle.allCases,
+        Section(tr("Volumen y brillo")) {
+            Toggle(tr("Mostrar el volumen y el brillo en el notch"), isOn: $settings.notchHUD)
+            OptionCards(tr("Indicador"), selection: $settings.notchHUDStyle, options: AppSettings.NotchHUDStyle.allCases,
                         label: \.title, preview: OptionPreview.hud)
-            Picker("Número", selection: $settings.notchHUDNumber) {
+            Picker(tr("Número"), selection: $settings.notchHUDNumber) {
                 ForEach(AppSettings.NotchHUDNumber.allCases, id: \.self) { Text($0.title).tag($0) }
             }
-            Picker("Movimiento del valor", selection: $settings.notchHUDMotion) {
+            Picker(tr("Movimiento del valor"), selection: $settings.notchHUDMotion) {
                 ForEach(AppSettings.NotchHUDMotion.allCases, id: \.self) { Text($0.title).tag($0) }
             }
-            Picker("Entrada y salida", selection: $settings.notchHUDEntrance) {
+            Picker(tr("Entrada y salida"), selection: $settings.notchHUDEntrance) {
                 ForEach(AppSettings.NotchHUDEntrance.allCases, id: \.self) { Text($0.title).tag($0) }
             }
-            Text("""
+            Text(tr("""
             La barra, el deslizador, el anillo y el número viajan de un valor al siguiente \
             con un muelle, sin saltos: «Cuenta paso a paso» pasa por cada número, «Dígitos que \
             ruedan» los hace girar y «Oculto» quita el número. Prueba los cambios con los botones \
             + y − de la vista previa, en «Volumen», «Brillo» o «Teclado».
-            """)
+            """))
             .font(.callout)
             .foregroundStyle(.secondary)
 
-            LabeledContent("Accesibilidad") {
-                Text(accessibility.isTrusted ? "Concedida" : "Falta el permiso")
+            LabeledContent(tr("Accesibilidad")) {
+                Text(accessibility.isTrusted ? tr("Concedida") : tr("Falta el permiso"))
                     .foregroundStyle(accessibility.isTrusted ? Color.green : Color.orange)
             }
 
             if !accessibility.isTrusted {
                 HStack {
-                    Button("Pedir permiso…") { accessibility.request() }
-                    Button("Mostrar MycSs en el Finder") { accessibility.revealApp() }
-                    Button("Reparar el permiso") { accessibility.resetAndRequest() }
+                    Button(tr("Pedir permiso…")) { accessibility.request() }
+                    Button(tr("Mostrar MycSs en el Finder")) { accessibility.revealApp() }
+                    Button(tr("Reparar el permiso")) { accessibility.resetAndRequest() }
                 }
-                Text("""
+                Text(rich: """
                 **1.** Pulsa «Pedir permiso…»: macOS enseña un aviso y abre Accesibilidad. \
                 **2.** Activa MycSs en la lista; si no aparece, arrastra ahí la app con \
                 «Mostrar MycSs en el Finder». **3.** Si aparece activada pero aquí sigue \
@@ -420,7 +426,7 @@ struct NotchSettingsPage: View {
                 .foregroundStyle(.secondary)
             }
 
-            Text("""
+            Text(rich: """
             Para dibujar el volumen y el brillo en el notch, MycSs tiene que quedarse con esas \
             teclas, y eso necesita Accesibilidad. **Sin el permiso solo sale el indicador del \
             sistema**, para que nunca aparezcan los dos a la vez. Con el notch abierto, el valor \
@@ -433,38 +439,38 @@ struct NotchSettingsPage: View {
 
     /// The shortcut that moves the keyboard light (spec 011).
     private var keyboardLight: some View {
-        Section("Luz del teclado") {
-            Toggle("Subir y bajar la luz del teclado con un atajo", isOn: $settings.keyboardLightEnabled)
+        Section(tr("Luz del teclado")) {
+            Toggle(tr("Subir y bajar la luz del teclado con un atajo"), isOn: $settings.keyboardLightEnabled)
                 .disabled(!keyboardLightAvailable)
 
             if keyboardLightAvailable {
-                LabeledContent("Subir") {
+                LabeledContent(tr("Subir")) {
                     ChordRecorder(chord: settings.keyboardLightUp) { settings.keyboardLightUp = $0 }
                         .frame(width: 150, height: 26)
                 }
-                LabeledContent("Bajar") {
+                LabeledContent(tr("Bajar")) {
                     ChordRecorder(chord: settings.keyboardLightDown) { settings.keyboardLightDown = $0 }
                         .frame(width: 150, height: 26)
                 }
                 .disabled(!settings.keyboardLightEnabled)
 
                 HStack {
-                    Button("Restaurar ⌥F2 y ⌥F1") { settings.resetKeyboardLightShortcuts() }
+                    Button(tr("Restaurar ⌥F2 y ⌥F1")) { settings.resetKeyboardLightShortcuts() }
                         .disabled(settings.keyboardLightUp == KeyboardLightDirection.defaultUp
                                   && settings.keyboardLightDown == KeyboardLightDirection.defaultDown)
                     Spacer()
-                    Text(accessibility.isTrusted ? "Accesibilidad concedida" : "Falta Accesibilidad")
+                    Text(accessibility.isTrusted ? tr("Accesibilidad concedida") : tr("Falta Accesibilidad"))
                         .font(.callout)
                         .foregroundStyle(accessibility.isTrusted ? Color.green : Color.orange)
                 }
                 .disabled(!settings.keyboardLightEnabled)
             } else {
-                Text("Este Mac no tiene luz de teclado que MycSs pueda mover.")
+                Text(tr("Este Mac no tiene luz de teclado que MycSs pueda mover."))
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }
 
-            Text("""
+            Text(rich: """
             Por defecto, **⌥F2** sube la luz y **⌥F1** la baja, en pasos de 1/16, y el cambio sale en \
             el notch con el mismo indicador del volumen y el brillo (su estilo, número y animación \
             son los de arriba; en el bloqueo, la animación que elijas en «Apariencia»). Pulsa un \
@@ -480,7 +486,7 @@ struct NotchSettingsPage: View {
     private var keyboardLightAvailable: Bool { KeyboardBacklight.isAvailable }
 
     private var widgets: some View {
-        Section("Widgets de la derecha") {
+        Section(tr("Widgets de la derecha")) {
             ForEach(AppSettings.NotchWidget.allCases) { widget in
                 Toggle(isOn: Binding(
                     get: { settings.isNotchWidgetOn(widget) },
@@ -488,59 +494,64 @@ struct NotchSettingsPage: View {
                 )) {
                     Label(widget.title, systemImage: widget.symbol)
                 }
+                .disabled(!settings.isNotchWidgetOn(widget) && settings.notchWidgets.count >= AppSettings.widgetLimit)
             }
-            Text("""
-            Los widgets activados se cambian con los iconos de la esquina del notch abierto. \
+            Text(tr("""
+            Los widgets activados se cambian con los iconos de la esquina del notch abierto, y caben \(AppSettings.widgetLimit). \
             El portapapeles está apagado por defecto: guarda lo último que copias (hasta 8 \
             cosas, solo mientras MycSs está abierto) y no lo envía a ningún sitio. Los \
-            recordatorios y el calendario piden permiso la primera vez.
-            """)
+            recordatorios y el calendario piden permiso la primera vez. El espejo pide la cámara, se \
+            enciende solo al pulsarlo y no guarda ninguna imagen.
+            """))
             .font(.callout)
             .foregroundStyle(.secondary)
-            HStack {
-                Button("Permisos de Calendarios…") { Self.openPrivacy("Calendars") }
-                Button("Permisos de Recordatorios…") { Self.openPrivacy("Reminders") }
+            LabeledContent(tr("Permisos")) {
+                HStack {
+                    Button(tr("Calendarios…")) { Self.openPrivacy("Calendars") }
+                    Button(tr("Recordatorios…")) { Self.openPrivacy("Reminders") }
+                    Button(tr("Cámara…")) { Self.openPrivacy("Camera") }
+                }
             }
         }
     }
 
     /// What the Mac itself does: the charger, and Bluetooth sound devices (spec 019).
     private var macEvents: some View {
-        Section("Avisos del Mac") {
-            Toggle("Al conectar o desconectar el cargador", isOn: $settings.notchEventPower)
-            Toggle("Al conectar o desconectar auriculares y altavoces Bluetooth", isOn: $settings.notchEventAudio)
-            Toggle("Al cambiar la salida de audio", isOn: $settings.notchEventOutput)
-            Toggle("Cuando queda poca batería en el Mac (20 y 10 %)", isOn: $settings.notchEventBattery)
-            Toggle("Cuando queda poca batería en los auriculares", isOn: $settings.notchEventAccessoryBattery)
-            Toggle("Ratones, teclados y trackpads", isOn: $settings.notchEventInput)
-            Toggle("Discos externos", isOn: $settings.notchEventDrives)
-            Toggle("Pantallas externas", isOn: $settings.notchEventDisplays)
-            Toggle("Sin internet y de vuelta", isOn: $settings.notchEventNetwork)
-            Toggle("Micrófono en uso", isOn: $settings.notchEventMicrophone)
-            Text("""
+        Section(tr("Avisos del Mac")) {
+            Toggle(tr("Al conectar o desconectar el cargador"), isOn: $settings.notchEventPower)
+            Toggle(tr("Al conectar o desconectar auriculares y altavoces Bluetooth"), isOn: $settings.notchEventAudio)
+            Toggle(tr("Al cambiar la salida de audio"), isOn: $settings.notchEventOutput)
+            Toggle(tr("Cuando queda poca batería en el Mac (20 y 10 %)"), isOn: $settings.notchEventBattery)
+            Toggle(tr("Cuando queda poca batería en los auriculares"), isOn: $settings.notchEventAccessoryBattery)
+            Toggle(tr("Ratones, teclados y trackpads"), isOn: $settings.notchEventInput)
+            Toggle(tr("Discos externos"), isOn: $settings.notchEventDrives)
+            Toggle(tr("Pantallas externas"), isOn: $settings.notchEventDisplays)
+            Toggle(tr("Sin internet y de vuelta"), isOn: $settings.notchEventNetwork)
+            Toggle(tr("Micrófono en uso"), isOn: $settings.notchEventMicrophone)
+            Text(tr("""
             El notch avisa con una animación: «Cargando» con el porcentaje y el tiempo que falta, y \
             los AirPods con su modelo y la batería de cada auricular y del estuche. No hace falta ningún \
             permiso. Estos avisos no se guardan en «Avisos».
-            """)
+            """))
             .font(.callout)
             .foregroundStyle(.secondary)
         }
     }
 
     private var notifications: some View {
-        Section("Notificaciones en el notch") {
-            Toggle("Mostrar las notificaciones de otras apps", isOn: $settings.notchNotifications)
+        Section(tr("Notificaciones en el notch")) {
+            Toggle(tr("Mostrar las notificaciones de otras apps"), isOn: $settings.notchNotifications)
 
-            LabeledContent("Acceso total al disco") {
+            LabeledContent(tr("Acceso total al disco")) {
                 HStack(spacing: 10) {
                     switch notificationAccess.access {
-                    case .granted: Text("Concedido").foregroundStyle(Color.green)
-                    case .denied: Text("Falta el permiso").foregroundStyle(Color.orange)
-                    case .unavailable: Text("No se encuentra la base de datos").foregroundStyle(Color.orange)
-                    case .unknown: Text("Comprobando…").foregroundStyle(.secondary)
+                    case .granted: Text(tr("Concedido")).foregroundStyle(Color.green)
+                    case .denied: Text(tr("Falta el permiso")).foregroundStyle(Color.orange)
+                    case .unavailable: Text(tr("No se encuentra la base de datos")).foregroundStyle(Color.orange)
+                    case .unknown: Text(tr("Comprobando…")).foregroundStyle(.secondary)
                     }
                     if notificationAccess.access != .granted {
-                        Button("Conceder…") {
+                        Button(tr("Conceder…")) {
                             NSPasteboard.general.clearContents()
                             NSPasteboard.general.setString(Bundle.main.bundlePath, forType: .string)
                             Self.openPrivacy("AllFiles")
@@ -550,8 +561,8 @@ struct NotchSettingsPage: View {
                 }
             }
             if notificationAccess.access != .granted {
-                DisclosureGroup("Cómo conceder el permiso") {
-                    Text("""
+                DisclosureGroup(tr("Cómo conceder el permiso")) {
+                    Text(rich: """
                     «Conceder…» abre Acceso total al disco y enseña MycSs en el Finder (su ruta \
                     queda copiada). Pulsa **+** bajo la lista, elige MycSs (o arrástrala, o usa \
                     ⇧⌘G y pega la ruta) y activa su interruptor. El estado de arriba cambia solo.
@@ -561,19 +572,19 @@ struct NotchSettingsPage: View {
                 }
             }
 
-            seconds("Tiempo en el notch", value: $settings.notchNotificationSeconds, in: 2...12, step: 0.5)
-            Toggle("Mostrar el contenido", isOn: $settings.notchNotificationShowBody)
-            Toggle("Historial en el notch abierto", isOn: Binding(
+            seconds(tr("Tiempo en el notch"), value: $settings.notchNotificationSeconds, in: 2...12, step: 0.5)
+            Toggle(tr("Mostrar el contenido"), isOn: $settings.notchNotificationShowBody)
+            Toggle(tr("Historial en el notch abierto"), isOn: Binding(
                 get: { settings.isNotchWidgetOn(.notifications) },
                 set: { settings.setNotchWidget(.notifications, on: $0) }
             ))
-            Toggle("Recordar el historial al reiniciar", isOn: $settings.notchNotificationKeepHistory)
-            Text("""
+            Toggle(tr("Recordar el historial al reiniciar"), isOn: $settings.notchNotificationKeepHistory)
+            Text(tr("""
             Salen en el notch en cuanto llegan. Si llegan varias a la vez, esperan su turno (con «+N») \
             y las de la misma app se cuentan. Apuntar una con el ratón detiene la cola y un clic abre la app y la quita del historial. \
             Sin el contenido, solo se ve qué app avisa. El historial guarda \
             las últimas 50 en un archivo tuyo (solo lo lee tu usuario); apagar el interruptor lo borra.
-            """)
+            """))
             .font(.callout)
             .foregroundStyle(.secondary)
         }
@@ -581,16 +592,16 @@ struct NotchSettingsPage: View {
 
     /// Where each app's notifications are seen, and the system's banner (spec 012).
     private var systemBanners: some View {
-        Section("Dónde se ven") {
-            Picker("Para las apps nuevas", selection: $settings.notchNotificationDefault) {
+        Section(tr("Dónde se ven")) {
+            Picker(tr("Para las apps nuevas"), selection: $settings.notchNotificationDefault) {
                 ForEach(AppSettings.NotificationRule.allCases) { Text($0.title).tag($0) }
             }
             let rules = notificationAccess.apps.map { settings.notificationRule(for: $0) } + [settings.notchNotificationDefault]
             if rules.contains(where: \.hidesBanner), !accessibility.isTrusted {
-                LabeledContent("Accesibilidad") {
+                LabeledContent(tr("Accesibilidad")) {
                     HStack(spacing: 10) {
-                        Text("Falta para «Solo notch»").foregroundStyle(Color.orange)
-                        Button("Pedir permiso…") { accessibility.request() }
+                        Text(tr("Falta para «Solo notch»")).foregroundStyle(Color.orange)
+                        Button(tr("Pedir permiso…")) { accessibility.request() }
                     }
                 }
             }
@@ -610,11 +621,11 @@ struct NotchSettingsPage: View {
                 }
             }
             if notificationAccess.apps.isEmpty, notificationAccess.access == .granted {
-                Text("Las apps aparecerán aquí cuando manden notificaciones.")
+                Text(tr("Las apps aparecerán aquí cuando manden notificaciones."))
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }
-            Text("""
+            Text(rich: """
             **Solo notch** cierra el aviso lateral de macOS en cuanto la notificación sale en \
             el notch, mientras MycSs está activo (experimental: también la quita del Centro de \
             notificaciones). Con Accesibilidad es la regla de las apps nuevas, para no ver cada aviso \
@@ -627,13 +638,13 @@ struct NotchSettingsPage: View {
     }
 
     private var menuBar: some View {
-        Section("Barra de menú") {
-            Toggle("Ocultar el icono de MycSs mientras el notch está activo", isOn: $settings.hideMenuBarIcon)
-            Text("""
+        Section(tr("Barra de menú")) {
+            Toggle(tr("Ocultar el icono de MycSs mientras el notch está activo"), isOn: $settings.hideMenuBarIcon)
+            Text(tr("""
             Con el notch encendido, el engranaje de su esquina abre estos ajustes, y volver \
             a abrir MycSs desde el Finder o Spotlight también. Si apagas el notch, el icono \
             vuelve solo para que no te quedes sin acceso.
-            """)
+            """))
             .font(.callout)
             .foregroundStyle(.secondary)
         }

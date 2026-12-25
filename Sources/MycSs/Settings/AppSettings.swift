@@ -24,6 +24,18 @@ final class AppSettings {
         defaults = store
     }
 
+    // MARK: - Language
+
+    /// The language of the interface (spec 028).
+    var language: Language.Choice {
+        get { Language.Choice(rawValue: defaults.string(forKey: SettingKey.language) ?? "") ?? .automatic }
+        set {
+            // Before it is saved: what listens to the settings draws again at once.
+            Language.use(newValue)
+            defaults.set(newValue.rawValue, forKey: SettingKey.language)
+        }
+    }
+
     // MARK: - Energy
 
     /// How the display behaves while the overlay is showing.
@@ -37,9 +49,9 @@ final class AppSettings {
 
         var title: String {
             switch self {
-            case .whilePlaying: return "Encendida mientras suene música"
-            case .keepAwake: return "Mantener la pantalla encendida"
-            case .sleepAfterMinutes: return "Apagar la pantalla después de un tiempo"
+            case .whilePlaying: return tr("Encendida mientras suene música")
+            case .keepAwake: return tr("Mantener la pantalla encendida")
+            case .sleepAfterMinutes: return tr("Apagar la pantalla después de un tiempo")
             }
         }
     }

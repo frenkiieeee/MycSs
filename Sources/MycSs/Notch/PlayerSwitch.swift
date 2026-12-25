@@ -21,7 +21,7 @@ enum PlayerSwitch {
         switch track.source {
         case .spotify: return "Spotify"
         case .appleMusic: return "Apple Music"
-        case .browser: return track.siteName.isEmpty ? "Navegador" : track.siteName
+        case .browser: return track.siteName.isEmpty ? tr("Navegador") : track.siteName
         case .none: return ""
         }
     }
@@ -54,7 +54,7 @@ extension View {
                     Color.clear.contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .help("Pasar al siguiente reproductor")
+                .help(tr("Pasar al siguiente reproductor"))
                 .probe(id)
             }
         }

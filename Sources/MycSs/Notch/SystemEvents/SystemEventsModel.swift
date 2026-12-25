@@ -137,9 +137,9 @@ final class SystemEventsModel {
             title: accessory.name,
             // The battery fills the line; without it, the model says what it is.
             subtitle: battery.isEmpty ? accessory.model : "",
-            body: battery.isEmpty ? "Conectado" : battery,
+            body: battery.isEmpty ? tr("Conectado") : battery,
             date: now, symbolName: accessory.symbol,
-            accessory: accessory.lowest.map { "\($0) %" } ?? "Conectado",
+            accessory: accessory.lowest.map { "\($0) %" } ?? tr("Conectado"),
             tint: "blue", kind: "audio"
         )
     }
@@ -147,8 +147,8 @@ final class SystemEventsModel {
     nonisolated static func disconnectedEvent(for accessory: BluetoothAccessory, id: Int64, now: Date = Date()) -> NotchNotification {
         NotchNotification(
             id: id, bundleID: "com.mycss.lyrics",
-            title: accessory.name, subtitle: "", body: "Dejó de estar conectado a este Mac",
-            date: now, symbolName: accessory.symbol, accessory: "Desconectado", tint: "gray", kind: "audio"
+            title: accessory.name, subtitle: "", body: tr("Dejó de estar conectado a este Mac"),
+            date: now, symbolName: accessory.symbol, accessory: tr("Desconectado"), tint: "gray", kind: "audio"
         )
     }
 }

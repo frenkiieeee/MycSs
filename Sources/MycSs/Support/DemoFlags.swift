@@ -9,6 +9,8 @@ import Foundation
 /// - `--demo-mascot`: the cover of the demo is the mascot.
 /// - `--demo-lowpower`: as if macOS were in Low Power Mode (spec 027).
 /// - `--no-notch`: the main screen is treated as one without a notch (spec 017).
+/// - `--lang=es|en`: the language of this run, without saving it (spec 028). The self tests
+///   run in Spanish unless told otherwise, because they compare texts.
 /// - `--snapshot-loading`: the overlay shows the state while lyrics load.
 enum DemoFlags {
     private static let arguments = CommandLine.arguments
@@ -19,5 +21,8 @@ enum DemoFlags {
     static let mascot = arguments.contains("--demo-mascot")
     static let lowPower = arguments.contains("--demo-lowpower")
     static let noNotch = arguments.contains("--no-notch")
+    static let language: Language.Choice? = arguments.contains("--lang=es") ? .spanish
+        : arguments.contains("--lang=en") ? .english
+        : arguments.contains { $0.hasPrefix("--") && $0.contains("selftest") } ? .spanish : nil
     static let loading = arguments.contains("--snapshot-loading")
 }

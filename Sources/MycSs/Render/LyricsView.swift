@@ -135,7 +135,7 @@ struct LyricsView: View {
                 layout.move(to: activeIndex)
             }
         } else {
-            Text("Sin letras disponibles")
+            Text(tr("Sin letras disponibles"))
                 .font(.system(size: 20, weight: .medium))
                 .foregroundStyle(.white.opacity(0.5))
         }

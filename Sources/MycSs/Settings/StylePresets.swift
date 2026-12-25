@@ -10,19 +10,19 @@ enum StylePreset: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .music: return "Music"
+        case .music: return tr("Music")
         case .frenkiieeee: return "Frenkiieeee"
-        case .classic: return "Clásico"
-        case .minimal: return "Minimal"
+        case .classic: return tr("Clásico")
+        case .minimal: return tr("Minimal")
         }
     }
 
     var summary: String {
         switch self {
-        case .music: return "Portada difuminada de fondo, reloj de cristal y líneas con profundidad, como Apple Music."
-        case .frenkiieeee: return "Reloj grande en amarillo MycSs, resplandor de color y la mascota."
-        case .classic: return "El aspecto original: reloj fino, resplandor y líneas planas."
-        case .minimal: return "Solo la portada y la letra: sin reloj ni reproductor."
+        case .music: return tr("Portada difuminada de fondo, reloj de cristal y líneas con profundidad, como Apple Music.")
+        case .frenkiieeee: return tr("Reloj grande en amarillo MycSs, resplandor de color y la mascota.")
+        case .classic: return tr("El aspecto original: reloj fino, resplandor y líneas planas.")
+        case .minimal: return tr("Solo la portada y la letra: sin reloj ni reproductor.")
         }
     }
 
@@ -83,27 +83,27 @@ enum NotchLook: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .sober: return "Sobrio"
-        case .showy: return "Vistoso"
-        case .quick: return "Rápido"
-        case .glass: return "Cristal"
-        case .island: return "Isla"
-        case .neon: return "Neón"
-        case .retro: return "Retro"
-        case .aurora: return "Aurora"
+        case .sober: return tr("Sobrio")
+        case .showy: return tr("Vistoso")
+        case .quick: return tr("Rápido")
+        case .glass: return tr("Cristal")
+        case .island: return tr("Isla")
+        case .neon: return tr("Neón")
+        case .retro: return tr("Retro")
+        case .aurora: return tr("Aurora")
         }
     }
 
     var summary: String {
         switch self {
-        case .sober: return "Se abre de golpe, cubierta cuadrada, barras blancas y solo el número al cambiar el volumen."
-        case .showy: return "Elástica, a los lados primero, disco que gira, onda del color del álbum y anillo de volumen."
-        case .quick: return "Respuesta inmediata, puntos amarillos y deslizador de volumen."
-        case .glass: return "Cristal que deja ver lo de detrás, borde de luz, acento blanco y rebote suave."
-        case .neon: return "Borde de neón rosa, resplandor, latido y apertura en zoom."
-        case .retro: return "Casete, grano, ámbar y la cinta corriendo."
-        case .aurora: return "Degradado del álbum, partículas, CD y apertura que se despliega."
-        case .island: return "Cristal teñido de ámbar, esquinas grandes, anillo de volumen y temporizador de regla."
+        case .sober: return tr("Se abre de golpe, cubierta cuadrada, barras blancas y solo el número al cambiar el volumen.")
+        case .showy: return tr("Elástica, a los lados primero, disco que gira, onda del color del álbum y anillo de volumen.")
+        case .quick: return tr("Respuesta inmediata, puntos amarillos y deslizador de volumen.")
+        case .glass: return tr("Cristal que deja ver lo de detrás, borde de luz, acento blanco y rebote suave.")
+        case .neon: return tr("Borde de neón rosa, resplandor, latido y apertura en zoom.")
+        case .retro: return tr("Casete, grano, ámbar y la cinta corriendo.")
+        case .aurora: return tr("Degradado del álbum, partículas, CD y apertura que se despliega.")
+        case .island: return tr("Cristal teñido de ámbar, esquinas grandes, anillo de volumen y temporizador de regla.")
         }
     }
 

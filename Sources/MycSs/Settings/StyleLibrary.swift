@@ -115,7 +115,7 @@ final class StyleLibrary {
             }
         }
         for custom in load() where custom.domain == domain {
-            result.append(StyleItem(id: custom.id, title: custom.name, summary: "Estilo propio", isBuiltIn: false))
+            result.append(StyleItem(id: custom.id, title: custom.name, summary: tr("Estilo propio"), isBuiltIn: false))
         }
         return result
     }

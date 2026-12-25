@@ -36,12 +36,12 @@ struct HotKeyRecorder: NSViewRepresentable {
 
         func refreshTitle() {
             let settings = AppSettings.shared
-            title = settings.hotKeyEnabled ? settings.hotKeyLabel : "Sin atajo"
+            title = settings.hotKeyEnabled ? settings.hotKeyLabel : tr("Sin atajo")
         }
 
         @objc private func beginRecording() {
             isRecording = true
-            title = "Pulsa el atajo…"
+            title = tr("Pulsa el atajo…")
             window?.makeFirstResponder(self)
         }
 

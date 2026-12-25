@@ -20,10 +20,10 @@ struct BackgroundView: View {
 
         var title: String {
             switch self {
-            case .gradient: return "Gradiente del álbum"
-            case .glow: return "Resplandor de color"
-            case .dark: return "Negro"
-            case .cover: return "Portada difuminada"
+            case .gradient: return tr("Gradiente del álbum")
+            case .glow: return tr("Resplandor de color")
+            case .dark: return tr("Negro")
+            case .cover: return tr("Portada difuminada")
             }
         }
     }
