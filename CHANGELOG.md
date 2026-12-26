@@ -6,6 +6,8 @@ All notable changes to MycSs are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-26
+
 ### Changed
 - **MycSs uses much less of the Mac.** Spotify and Music now tell it when something changes,
   instead of being asked several times a second, and nothing runs while every display is
@@ -258,3 +260,7 @@ First packaged release: installable from a disk image, a script or Homebrew.
 - Hiding the menu bar icon no longer ends the app (stack overflow in the status
   item observer).
 - Settings controls redraw when clicked and the running notch follows the settings.
+
+[Unreleased]: https://github.com/frenkiieeee/MycSs/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/frenkiieeee/MycSs/compare/v0.2.5...v0.4.0
+[0.2.5]: https://github.com/frenkiieeee/MycSs/releases/tag/v0.2.5
