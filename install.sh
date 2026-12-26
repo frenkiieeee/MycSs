@@ -66,8 +66,12 @@ else
     if [ -z "${VERSION}" ]; then
         echo ">> Looking for the latest release..."
         VERSION="$(curl -fsSL "https://api.github.com/repos/${REPO}/releases/latest" \
-            | sed -n 's/.*"tag_name": *"v\{0,1\}\([^"]*\)".*/\1/p' | head -1)"
-        [ -n "${VERSION}" ] || { echo "No release found. Try --from-source." >&2; exit 1; }
+            | sed -n 's/.*"tag_name": *"v\{0,1\}\([^"]*\)".*/\1/p' | head -1)" || true
+        [ -n "${VERSION}" ] || {
+            echo "ERROR: no numbered release could be found, so nothing was changed." >&2
+            echo "See https://github.com/${REPO}/releases, or try --from-source." >&2
+            exit 1
+        }
     fi
     BASE="https://github.com/${REPO}/releases/download/v${VERSION}"
     echo ">> Downloading MycSs ${VERSION}..."

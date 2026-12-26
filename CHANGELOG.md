@@ -168,6 +168,8 @@ All notable changes to MycSs are listed here. The format follows
   animation (also for songs skipped in a row).
 
 ### Fixed
+- `install.sh` stopped without a word when GitHub had no numbered release; it now says so and
+  that nothing was changed.
 - "Mostrar letras al bloquear la Mac" did nothing: turned off, the lyrics showed anyway.
 - The lyrics that were found are kept between launches, as intended. The folder for them was
   never created, so every launch asked for every song again. Songs without lyrics are also
